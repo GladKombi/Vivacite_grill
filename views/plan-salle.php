@@ -1610,10 +1610,8 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'
 
         function formatMoney(amount) {
             return new Intl.NumberFormat('fr-FR', {
-                style: 'currency',
-                currency: 'XOF',
                 minimumFractionDigits: 0
-            }).format(amount);
+            }).format(amount || 0) + ' Fc';
         }
 
         function initMobileMenu() {

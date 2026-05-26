@@ -143,6 +143,7 @@ CREATE TABLE contrats (
     date_debut DATE NOT NULL,
     date_fin DATE,
     poste_id INT,
+    password_hash VARCHAR(100) NOT NULL,
     statut ENUM('actif', 'termine', 'rompu') DEFAULT 'actif',
     `delete` INT DEFAULT 0 COMMENT '0 = actif, 1 = supprimé',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,

@@ -63,18 +63,18 @@ require_once __DIR__ . '/../models/select/select-dashboard.php';
 $menus = [
     'Gestion' => [
         ['id' => 'dashboard',  'icon' => 'fas fa-chart-line', 'label' => 'Tableau de bord', 'link' => 'dashboard.php'],
-        ['id' => 'commandes',  'icon' => 'fas fa-utensils',   'label' => 'Commandes',       'link' => '../commandes.php'],
+        ['id' => 'commandes',  'icon' => 'fas fa-utensils',   'label' => 'Commandes',       'link' => 'commandes.php'],
         ['id' => 'plan_salle', 'icon' => 'fas fa-chair',      'label' => 'Plan de salle',   'link' => 'plan-salle.php'],
-        ['id' => 'carte_menu', 'icon' => 'fas fa-book-open',  'label' => 'Carte & Menu',    'link' => '../carte-menu.php'],
+        ['id' => 'carte_menu', 'icon' => 'fas fa-book-open',  'label' => 'Carte & Menu',    'link' => 'carte-menu.php'],
     ],
     'Opérations' => [
-        ['id' => 'clients',    'icon' => 'fas fa-users',       'label' => 'Clients',        'link' => '../clients.php'],
-        ['id' => 'livraisons', 'icon' => 'fas fa-motorcycle',  'label' => 'Livraisons',     'link' => '../livraisons.php'],
+        ['id' => 'clients',    'icon' => 'fas fa-users',       'label' => 'Clients',        'link' => 'clients.php'],
+        ['id' => 'livraisons', 'icon' => 'fas fa-motorcycle',  'label' => 'Livraisons',     'link' => 'livraisons.php'],
         ['id' => 'personnel',  'icon' => 'fas fa-user-tie',    'label' => 'Personnel',      'link' => 'personnel.php'],
     ],
     'Finances' => [
-        ['id' => 'comptabilite', 'icon' => 'fas fa-euro-sign', 'label' => 'Comptabilité',   'link' => '../comptabilite.php'],
-        ['id' => 'analytics',    'icon' => 'fas fa-chart-pie', 'label' => 'Analytics',      'link' => '../analytics.php'],
+        ['id' => 'comptabilite', 'icon' => 'fas fa-coins', 'label' => 'Comptabilité',   'link' => 'comptabilite.php'],
+        ['id' => 'analytics',    'icon' => 'fas fa-chart-pie', 'label' => 'Analytics',      'link' => 'analytics.php'],
     ]
 ];
 
@@ -786,10 +786,10 @@ $hasToasts = !empty($toasts);
             <div class="kpi-grid">
                 <div class="kpi-card">
                     <div class="kpi-header">
-                        <div class="kpi-icon gold"><i class="fas fa-euro-sign"></i></div>
+                        <div class="kpi-icon gold"><i class="fas fa-coins"></i></div>
                         <span class="kpi-trend up"><i class="fas fa-arrow-up"></i></span>
                     </div>
-                    <div class="kpi-value"><?php echo formatMoney($caJour, ''); ?> €</div>
+                    <div class="kpi-value"><?php echo formatMoney($caJour, 'Fc'); ?></div>
                     <div class="kpi-label">CA Aujourd'hui</div>
                 </div>
                 <div class="kpi-card">
@@ -899,7 +899,7 @@ $hasToasts = !empty($toasts);
                                     <tr>
                                         <td><strong><?php echo h($cmd['numero_commande']); ?></strong></td>
                                         <td><?php echo h($cmd['client_nom']); ?></td>
-                                        <td><?php echo formatMoney($cmd['montant_total']); ?></td>
+                                        <td><?php echo formatMoney($cmd['montant_total'], 'Fc'); ?></td>
                                         <td><span class="status-badge status-<?php echo $cmd['statut']; ?>"><?php echo h(ucfirst($cmd['statut'])); ?></span></td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -1024,7 +1024,7 @@ $hasToasts = !empty($toasts);
                                     <tr>
                                         <td><?php echo h($produit['produit_nom']); ?></td>
                                         <td><?php echo (int)$produit['nb_ventes']; ?></td>
-                                        <td><strong><?php echo formatMoney($produit['ca_total']); ?></strong></td>
+                                        <td><strong><?php echo formatMoney($produit['ca_total'], 'Fc'); ?></strong></td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -1060,7 +1060,7 @@ $hasToasts = !empty($toasts);
             data: {
                 labels: <?php echo json_encode($joursLabels); ?>,
                 datasets: [{
-                    label: 'CA (€)',
+                    label: 'CA (Fc)',
                     data: <?php echo json_encode($revenusData); ?>,
                     borderColor: '#d4af37',
                     backgroundColor: 'rgba(212, 175, 55, 0.1)',

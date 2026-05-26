@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ============================================
  * GESTION DU MENU - VIVACITÉ GRILL
@@ -46,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($search)) $redirectParams['search'] = $search;
     if ($page > 1) $redirectParams['page'] = $page;
     if (!empty($_GET['categorie'])) $redirectParams['categorie'] = $_GET['categorie'];
-    
+
     $queryString = http_build_query($redirectParams);
     header('Location: carte-menu.php' . ($queryString ? '?' . $queryString : ''));
     exit;
@@ -61,7 +62,8 @@ $accessibleMenus = getRolePermissions($_SESSION['user_role'] ?? 'guest');
 $toasts = getToasts();
 $hasToasts = !empty($toasts) || isset($_GET['success']);
 
-function resolveAssetUrl($path) {
+function resolveAssetUrl($path)
+{
     if (empty($path)) {
         return '';
     }
@@ -89,6 +91,7 @@ if (isset($_GET['success'])) {
 ?>
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -97,12 +100,16 @@ if (isset($_GET['success'])) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- Styles des toasts -->
     <?php include __DIR__ . '/../config/toast.css.php'; ?>
-    
+
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
         :root {
             --sidebar-bg: #0a0a0a;
@@ -162,7 +169,9 @@ if (isset($_GET['success'])) {
             z-index: 1000;
         }
 
-        .sidebar.open { transform: translateX(0); }
+        .sidebar.open {
+            transform: translateX(0);
+        }
 
         .sidebar-close {
             display: none;
@@ -173,14 +182,14 @@ if (isset($_GET['success'])) {
             height: 36px;
             border: none;
             border-radius: 8px;
-            background: rgba(255,255,255,0.08);
+            background: rgba(255, 255, 255, 0.08);
             color: #ffffff;
             cursor: pointer;
         }
 
         .sidebar-header {
             padding: 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .logo {
@@ -209,11 +218,13 @@ if (isset($_GET['success'])) {
             padding: 8px 12px;
         }
 
-        .nav-section { margin-bottom: 8px; }
+        .nav-section {
+            margin-bottom: 8px;
+        }
 
         .nav-section-title {
             padding: 8px 16px;
-            color: rgba(255,255,255,0.4);
+            color: rgba(255, 255, 255, 0.4);
             font-size: 0.75rem;
             font-weight: 500;
             text-transform: uppercase;
@@ -227,7 +238,7 @@ if (isset($_GET['success'])) {
             padding: 10px 16px;
             margin: 2px 8px;
             border-radius: 6px;
-            color: rgba(255,255,255,0.7);
+            color: rgba(255, 255, 255, 0.7);
             font-size: 0.9rem;
             cursor: pointer;
             transition: all 0.2s;
@@ -252,7 +263,7 @@ if (isset($_GET['success'])) {
 
         .sidebar-footer {
             padding: 16px;
-            border-top: 1px solid rgba(255,255,255,0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .user-card {
@@ -265,7 +276,9 @@ if (isset($_GET['success'])) {
             transition: background 0.2s;
         }
 
-        .user-card:hover { background: var(--sidebar-hover); }
+        .user-card:hover {
+            background: var(--sidebar-hover);
+        }
 
         .user-avatar {
             width: 36px;
@@ -280,7 +293,9 @@ if (isset($_GET['success'])) {
             font-size: 0.9rem;
         }
 
-        .user-info { flex: 1; }
+        .user-info {
+            flex: 1;
+        }
 
         .user-name {
             color: white;
@@ -289,7 +304,7 @@ if (isset($_GET['success'])) {
         }
 
         .user-role {
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.5);
             font-size: 0.75rem;
         }
 
@@ -338,7 +353,8 @@ if (isset($_GET['success'])) {
             justify-content: center;
         }
 
-        .header-btn, .theme-toggle {
+        .header-btn,
+        .theme-toggle {
             width: 36px;
             height: 36px;
             border-radius: 8px;
@@ -352,7 +368,8 @@ if (isset($_GET['success'])) {
             transition: all 0.2s;
         }
 
-        .header-btn:hover, .theme-toggle:hover {
+        .header-btn:hover,
+        .theme-toggle:hover {
             background: var(--main-bg);
             color: var(--gold);
             border-color: var(--gold);
@@ -415,7 +432,9 @@ if (isset($_GET['success'])) {
             transition: color 0.2s;
         }
 
-        .breadcrumb-item:hover { color: var(--gold); }
+        .breadcrumb-item:hover {
+            color: var(--gold);
+        }
 
         .breadcrumb-item.active {
             color: var(--text-primary);
@@ -476,7 +495,9 @@ if (isset($_GET['success'])) {
             border-color: var(--danger);
         }
 
-        .btn-danger:hover { opacity: 0.9; }
+        .btn-danger:hover {
+            opacity: 0.9;
+        }
 
         .btn-sm {
             padding: 6px 12px;
@@ -511,9 +532,20 @@ if (isset($_GET['success'])) {
             font-size: 1rem;
         }
 
-        .stat-icon.gold { background: rgba(212, 175, 55, 0.1); color: var(--gold); }
-        .stat-icon.green { background: rgba(34, 197, 94, 0.1); color: var(--success); }
-        .stat-icon.blue { background: rgba(59, 130, 246, 0.1); color: var(--info); }
+        .stat-icon.gold {
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--gold);
+        }
+
+        .stat-icon.green {
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--success);
+        }
+
+        .stat-icon.blue {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+        }
 
         .stat-info h4 {
             font-size: 0.75rem;
@@ -761,7 +793,9 @@ if (isset($_GET['success'])) {
             align-items: center;
         }
 
-        .search-box { position: relative; }
+        .search-box {
+            position: relative;
+        }
 
         .search-box input {
             padding: 8px 12px 8px 36px;
@@ -790,7 +824,9 @@ if (isset($_GET['success'])) {
             font-size: 0.85rem;
         }
 
-        .table-wrapper { overflow-x: auto; }
+        .table-wrapper {
+            overflow-x: auto;
+        }
 
         .data-table {
             width: 100%;
@@ -822,7 +858,9 @@ if (isset($_GET['success'])) {
             background: rgba(212, 175, 55, 0.02);
         }
 
-        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
 
         /* ===== MODALES ===== */
         .modal-overlay {
@@ -839,11 +877,20 @@ if (isset($_GET['success'])) {
             backdrop-filter: blur(4px);
         }
 
-        .modal-overlay.active { display: flex; }
+        .modal-overlay.active {
+            display: flex;
+        }
 
         @keyframes slideIn {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
         }
 
         .modal {
@@ -941,8 +988,14 @@ if (isset($_GET['success'])) {
             box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
         }
 
-        select.form-control { cursor: pointer; }
-        textarea.form-control { resize: vertical; min-height: 80px; }
+        select.form-control {
+            cursor: pointer;
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 80px;
+        }
 
         .checkbox-group {
             display: flex;
@@ -1008,7 +1061,11 @@ if (isset($_GET['success'])) {
             color: var(--text-muted);
         }
 
-        .pagination { display: flex; gap: 4px; align-items: center; }
+        .pagination {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
 
         .pagination-btn {
             min-width: 32px;
@@ -1059,25 +1116,72 @@ if (isset($_GET['success'])) {
 
         /* ===== RESPONSIVE ===== */
         @media (max-width: 1024px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.open { transform: translateX(0); }
-            .main { margin-left: 0; }
-            .menu-toggle { display: inline-flex; }
-            .sidebar-close { display: flex; }
-            .main-body { padding: 16px; }
-            .plats-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-            .toolbar-right { width: 100%; }
-            .search-box { width: 100%; }
-            .search-box input { width: 100%; }
-            .filter-select { margin-left: 0; width: 100%; }
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .sidebar-close {
+                display: flex;
+            }
+
+            .main-body {
+                padding: 16px;
+            }
+
+            .plats-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            }
+
+            .toolbar-right {
+                width: 100%;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .search-box input {
+                width: 100%;
+            }
+
+            .filter-select {
+                margin-left: 0;
+                width: 100%;
+            }
         }
 
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 3px; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+        }
     </style>
 </head>
+
 <body>
 
     <!-- Stocker les toasts PHP pour JavaScript -->
@@ -1120,7 +1224,7 @@ if (isset($_GET['success'])) {
                         <i class="fas fa-print"></i> Imprimer le menu
                     </button>
                     <button class="btn btn-primary" id="btnAdd" onclick="openAddModal()">
-                        <i class="fas fa-plus"></i> 
+                        <i class="fas fa-plus"></i>
                         <?php echo $currentSection === 'categories' ? 'Nouvelle catégorie' : 'Nouveau plat'; ?>
                     </button>
                 </div>
@@ -1159,233 +1263,239 @@ if (isset($_GET['success'])) {
                 <a class="submenu-item <?php echo $currentSection === 'categories' ? 'active' : ''; ?>" href="?section=categories">
                     <i class="fas fa-layer-group"></i> Catégories
                 </a>
-                
+
                 <?php if ($currentSection === 'menu'): ?>
-                <select class="filter-select" onchange="window.location.href='?section=menu&categorie=' + this.value">
-                    <option value="">Toutes les catégories</option>
-                    <?php foreach ($categories as $cat): ?>
-                    <option value="<?php echo $cat['id']; ?>" <?php echo isset($_GET['categorie']) && $_GET['categorie'] == $cat['id'] ? 'selected' : ''; ?>>
-                        <?php echo h($cat['nom']); ?> (<?php echo $cat['nb_plats']; ?>)
-                    </option>
-                    <?php endforeach; ?>
-                </select>
+                    <select class="filter-select" onchange="window.location.href='?section=menu&categorie=' + this.value">
+                        <option value="">Toutes les catégories</option>
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?php echo $cat['id']; ?>" <?php echo isset($_GET['categorie']) && $_GET['categorie'] == $cat['id'] ? 'selected' : ''; ?>>
+                                <?php echo h($cat['nom']); ?> (<?php echo $cat['nb_plats']; ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 <?php endif; ?>
             </div>
 
             <?php if ($currentSection === 'menu'): ?>
-            <!-- ============================================ -->
-            <!-- SECTION CARTE DES PLATS -->
-            <!-- ============================================ -->
-            
-            <!-- Plats populaires -->
-            <?php if (!empty($platsPopulaires) && empty($_GET['categorie']) && empty($search)): ?>
-            <div style="margin-bottom: 24px;">
-                <h3 style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-star" style="color: var(--warning);"></i> 
-                    Plats populaires
-                </h3>
-                <div class="plats-grid">
-                    <?php foreach ($platsPopulaires as $plat): ?>
-                    <div class="plat-card" style="border-color: var(--gold);">
-                        <div class="plat-image">
-                            <?php if ($plat['image_url']): ?>
-                                <img src="<?php echo h(resolveAssetUrl($plat['image_url'])); ?>" alt="<?php echo h($plat['nom']); ?>">
-                            <?php else: ?>
-                                <div class="plat-image-placeholder"><i class="fas fa-utensils"></i></div>
-                            <?php endif; ?>
-                            <div class="plat-badge badge-populaire">
-                                <i class="fas fa-star"></i> Populaire
-                            </div>
-                        </div>
-                        <div class="plat-body">
-                            <div class="plat-categorie"><?php echo h($plat['categorie_nom']); ?></div>
-                            <div class="plat-nom"><?php echo h($plat['nom']); ?></div>
-                            <div class="plat-description"><?php echo h($plat['description'] ?: 'Aucune description'); ?></div>
-                            <div class="plat-footer">
-                                <div class="plat-prix"><?php echo formatMoney($plat['prix']); ?></div>
-                                <div class="plat-actions">
-                                    <form method="POST" style="display:inline;">
-                                        <input type="hidden" name="action" value="toggle_populaire">
-                                        <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
-                                        <button type="submit" class="action-btn star active" title="Retirer des populaires">
-                                            <i class="fas fa-star"></i>
-                                        </button>
-                                    </form>
-                                    <button class="action-btn" onclick="openEditModal(<?php echo $plat['id']; ?>)" title="Modifier">
-                                        <i class="fas fa-pen"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <?php endif; ?>
+                <!-- ============================================ -->
+                <!-- SECTION CARTE DES PLATS -->
+                <!-- ============================================ -->
 
-            <!-- Barre de recherche -->
-            <div class="table-card" style="margin-top: 16px;">
-                <div class="table-toolbar">
-                    <div class="table-title">
-                        Tous les plats <span>(<?php echo $totalPlats; ?>)</span>
-                    </div>
-                    <div class="toolbar-right">
-                        <form method="GET" class="search-box">
-                            <input type="hidden" name="section" value="menu">
-                            <?php if (!empty($_GET['categorie'])): ?>
-                            <input type="hidden" name="categorie" value="<?php echo h($_GET['categorie']); ?>">
-                            <?php endif; ?>
-                            <i class="fas fa-search"></i>
-                            <input type="text" name="search" placeholder="Rechercher un plat..." value="<?php echo h($search); ?>">
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Grille des plats -->
-                <div style="padding: 20px;">
-                    <?php if (empty($plats)): ?>
-                        <div class="empty-state">
-                            <i class="fas fa-utensils"></i>
-                            <p><?php echo !empty($search) ? 'Aucun plat trouvé pour cette recherche' : 'Aucun plat dans le menu'; ?></p>
-                        </div>
-                    <?php else: ?>
-                    <div class="plats-grid">
-                        <?php foreach ($plats as $plat): ?>
-                        <div class="plat-card">
-                            <div class="plat-image">
-                                <?php if ($plat['image_url']): ?>
-                                    <img src="<?php echo h(resolveAssetUrl($plat['image_url'])); ?>" alt="<?php echo h($plat['nom']); ?>">
-                                <?php else: ?>
-                                    <div class="plat-image-placeholder"><i class="fas fa-utensils"></i></div>
-                                <?php endif; ?>
-                                <?php if ($plat['populaire']): ?>
-                                <div class="plat-badge badge-populaire">
-                                    <i class="fas fa-star"></i> Populaire
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="plat-body">
-                                <div class="plat-categorie"><?php echo h($plat['categorie_nom']); ?></div>
-                                <div class="plat-nom"><?php echo h($plat['nom']); ?></div>
-                                <div class="plat-description"><?php echo h($plat['description'] ?: 'Aucune description'); ?></div>
-                                <div class="plat-footer">
-                                    <div class="plat-prix"><?php echo formatMoney($plat['prix']); ?></div>
-                                    <div class="plat-actions">
-                                        <form method="POST" style="display:inline;">
-                                            <input type="hidden" name="action" value="toggle_populaire">
-                                            <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
-                                            <button type="submit" class="action-btn star <?php echo $plat['populaire'] ? 'active' : ''; ?>" title="<?php echo $plat['populaire'] ? 'Retirer des populaires' : 'Ajouter aux populaires'; ?>">
-                                                <i class="fas fa-star"></i>
-                                            </button>
-                                        </form>
-                                        <button class="action-btn" onclick="openEditModal(<?php echo $plat['id']; ?>)" title="Modifier">
-                                            <i class="fas fa-pen"></i>
-                                        </button>
-                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Supprimer ce plat ?');">
-                                            <input type="hidden" name="action" value="delete_plat">
-                                            <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
-                                            <button type="submit" class="action-btn danger" title="Supprimer">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                <!-- Plats populaires -->
+                <?php if (!empty($platsPopulaires) && empty($_GET['categorie']) && empty($search)): ?>
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-star" style="color: var(--warning);"></i>
+                            Plats populaires
+                        </h3>
+                        <div class="plats-grid">
+                            <?php foreach ($platsPopulaires as $plat): ?>
+                                <div class="plat-card" style="border-color: var(--gold);">
+                                    <div class="plat-image">
+                                        <?php if ($plat['image_url']): ?>
+                                            <img src="<?php echo h(resolveAssetUrl($plat['image_url'])); ?>" alt="<?php echo h($plat['nom']); ?>">
+                                        <?php else: ?>
+                                            <div class="plat-image-placeholder"><i class="fas fa-utensils"></i></div>
+                                        <?php endif; ?>
+                                        <div class="plat-badge badge-populaire">
+                                            <i class="fas fa-star"></i> Populaire
+                                        </div>
+                                    </div>
+                                    <div class="plat-body">
+                                        <div class="plat-categorie"><?php echo h($plat['categorie_nom']); ?></div>
+                                        <div class="plat-nom"><?php echo h($plat['nom']); ?></div>
+                                        <div class="plat-description"><?php echo h($plat['description'] ?: 'Aucune description'); ?></div>
+                                        <div class="plat-footer">
+                                            <div class="plat-prix"><?php echo formatMoney($plat['prix'], 'Fc'); ?></div>
+                                            <div class="plat-actions">
+                                                <form method="POST" style="display:inline;">
+                                                    <input type="hidden" name="action" value="toggle_populaire">
+                                                    <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
+                                                    <button type="submit" class="action-btn star active" title="Retirer des populaires">
+                                                        <i class="fas fa-star"></i>
+                                                    </button>
+                                                </form>
+                                                <button class="action-btn" onclick="openEditModal(<?php echo $plat['id']; ?>)" title="Modifier">
+                                                    <i class="fas fa-pen"></i>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Barre de recherche -->
+                <div class="table-card" style="margin-top: 16px;">
+                    <div class="table-toolbar">
+                        <div class="table-title">
+                            Tous les plats <span>(<?php echo $totalPlats; ?>)</span>
+                        </div>
+                        <div class="toolbar-right">
+                            <form method="GET" class="search-box">
+                                <input type="hidden" name="section" value="menu">
+                                <?php if (!empty($_GET['categorie'])): ?>
+                                    <input type="hidden" name="categorie" value="<?php echo h($_GET['categorie']); ?>">
+                                <?php endif; ?>
+                                <i class="fas fa-search"></i>
+                                <input type="text" name="search" placeholder="Rechercher un plat..." value="<?php echo h($search); ?>">
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Grille des plats -->
+                    <div style="padding: 20px;">
+                        <?php if (empty($plats)): ?>
+                            <div class="empty-state">
+                                <i class="fas fa-utensils"></i>
+                                <p><?php echo !empty($search) ? 'Aucun plat trouvé pour cette recherche' : 'Aucun plat dans le menu'; ?></p>
+                            </div>
+                        <?php else: ?>
+                            <div class="plats-grid">
+                                <?php foreach ($plats as $plat): ?>
+                                    <div class="plat-card">
+                                        <div class="plat-image">
+                                            <?php if ($plat['image_url']): ?>
+                                                <img src="<?php echo h(resolveAssetUrl($plat['image_url'])); ?>" alt="<?php echo h($plat['nom']); ?>">
+                                            <?php else: ?>
+                                                <div class="plat-image-placeholder"><i class="fas fa-utensils"></i></div>
+                                            <?php endif; ?>
+                                            <?php if ($plat['populaire']): ?>
+                                                <div class="plat-badge badge-populaire">
+                                                    <i class="fas fa-star"></i> Populaire
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="plat-body">
+                                            <div class="plat-categorie"><?php echo h($plat['categorie_nom']); ?></div>
+                                            <div class="plat-nom"><?php echo h($plat['nom']); ?></div>
+                                            <div class="plat-description"><?php echo h($plat['description'] ?: 'Aucune description'); ?></div>
+                                            <div class="plat-footer">
+                                                <div class="plat-prix"><?php echo formatMoney($plat['prix'], 'Fc'); ?></div>
+                                                <div class="plat-actions">
+                                                    <form method="POST" style="display:inline;">
+                                                        <input type="hidden" name="action" value="toggle_populaire">
+                                                        <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
+                                                        <button type="submit" class="action-btn star <?php echo $plat['populaire'] ? 'active' : ''; ?>" title="<?php echo $plat['populaire'] ? 'Retirer des populaires' : 'Ajouter aux populaires'; ?>">
+                                                            <i class="fas fa-star"></i>
+                                                        </button>
+                                                    </form>
+                                                    <button class="action-btn" onclick="openEditModal(<?php echo $plat['id']; ?>)" title="Modifier">
+                                                        <i class="fas fa-pen"></i>
+                                                    </button>
+                                                    <form method="POST" style="display:inline;" onsubmit="return confirm('Supprimer ce plat ?');">
+                                                        <input type="hidden" name="action" value="delete_plat">
+                                                        <input type="hidden" name="id" value="<?php echo $plat['id']; ?>">
+                                                        <button type="submit" class="action-btn danger" title="Supprimer">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Pagination -->
+                    <?php if ($totalPages > 1): ?>
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                Affichage de <strong><?php echo ($page - 1) * $perPage + 1; ?></strong> à
+                                <strong><?php echo min($page * $perPage, $totalPlats); ?></strong> sur
+                                <strong><?php echo $totalPlats; ?></strong>
+                            </div>
+                            <div class="pagination">
+                                <?php
+                                $queryParams = $_GET;
+                                unset($queryParams['page']);
+                                $baseUrl = '?' . http_build_query($queryParams) . '&page=';
+                                ?>
+                                <?php if ($page > 1): ?>
+                                    <a href="<?php echo $baseUrl . ($page - 1); ?>" class="pagination-btn"><i class="fas fa-chevron-left"></i></a>
+                                <?php endif; ?>
+                                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                                    <?php if ($i === 1 || $i === $totalPages || ($i >= $page - 1 && $i <= $page + 1)): ?>
+                                        <a href="<?php echo $baseUrl . $i; ?>" class="pagination-btn <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
+                                    <?php elseif ($i === $page - 2 || $i === $page + 2): ?>
+                                        <span class="pagination-ellipsis">...</span>
+                                    <?php endif; ?>
+                                <?php endfor; ?>
+                                <?php if ($page < $totalPages): ?>
+                                    <a href="<?php echo $baseUrl . ($page + 1); ?>" class="pagination-btn"><i class="fas fa-chevron-right"></i></a>
+                                <?php endif; ?>
                             </div>
                         </div>
-                        <?php endforeach; ?>
-                    </div>
                     <?php endif; ?>
                 </div>
 
-                <!-- Pagination -->
-                <?php if ($totalPages > 1): ?>
-                <div class="pagination-container">
-                    <div class="pagination-info">
-                        Affichage de <strong><?php echo ($page - 1) * $perPage + 1; ?></strong> à 
-                        <strong><?php echo min($page * $perPage, $totalPlats); ?></strong> sur 
-                        <strong><?php echo $totalPlats; ?></strong>
-                    </div>
-                    <div class="pagination">
-                        <?php 
-                        $queryParams = $_GET;
-                        unset($queryParams['page']);
-                        $baseUrl = '?' . http_build_query($queryParams) . '&page=';
-                        ?>
-                        <?php if ($page > 1): ?>
-                            <a href="<?php echo $baseUrl . ($page - 1); ?>" class="pagination-btn"><i class="fas fa-chevron-left"></i></a>
-                        <?php endif; ?>
-                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                            <?php if ($i === 1 || $i === $totalPages || ($i >= $page - 1 && $i <= $page + 1)): ?>
-                                <a href="<?php echo $baseUrl . $i; ?>" class="pagination-btn <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-                            <?php elseif ($i === $page - 2 || $i === $page + 2): ?>
-                                <span class="pagination-ellipsis">...</span>
-                            <?php endif; ?>
-                        <?php endfor; ?>
-                        <?php if ($page < $totalPages): ?>
-                            <a href="<?php echo $baseUrl . ($page + 1); ?>" class="pagination-btn"><i class="fas fa-chevron-right"></i></a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
-            </div>
-
             <?php else: ?>
-            <!-- ============================================ -->
-            <!-- SECTION CATÉGORIES -->
-            <!-- ============================================ -->
-            <div class="table-card">
-                <div class="table-toolbar">
-                    <div class="table-title">
-                        Catégories de plats <span>(<?php echo $totalCategories; ?>)</span>
+                <!-- ============================================ -->
+                <!-- SECTION CATÉGORIES -->
+                <!-- ============================================ -->
+                <div class="table-card">
+                    <div class="table-toolbar">
+                        <div class="table-title">
+                            Catégories de plats <span>(<?php echo $totalCategories; ?>)</span>
+                        </div>
+                        <div class="toolbar-right">
+                            <form method="GET" class="search-box">
+                                <input type="hidden" name="section" value="categories">
+                                <i class="fas fa-search"></i>
+                                <input type="text" name="search" placeholder="Rechercher..." value="<?php echo h($search); ?>">
+                            </form>
+                        </div>
                     </div>
-                    <div class="toolbar-right">
-                        <form method="GET" class="search-box">
-                            <input type="hidden" name="section" value="categories">
-                            <i class="fas fa-search"></i>
-                            <input type="text" name="search" placeholder="Rechercher..." value="<?php echo h($search); ?>">
-                        </form>
-                    </div>
-                </div>
-                <div class="table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Catégorie</th>
-                                <th>Description</th>
-                                <th>Nombre de plats</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($categories)): ?>
-                                <tr><td colspan="4"><div class="empty-state"><i class="fas fa-layer-group"></i><p>Aucune catégorie trouvée</p></div></td></tr>
-                            <?php else: ?>
-                                <?php foreach ($categories as $cat): ?>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
                                 <tr>
-                                    <td><strong><?php echo h($cat['nom']); ?></strong></td>
-                                    <td><?php echo h($cat['description'] ?: '—'); ?></td>
-                                    <td><span class="status-badge status-actif"><?php echo $cat['nb_plats']; ?> plats</span></td>
-                                    <td>
-                                        <div class="cell-actions">
-                                            <button class="action-btn" onclick="openCategoryModal(<?php echo $cat['id']; ?>)" title="Modifier">
-                                                <i class="fas fa-pen"></i>
-                                            </button>
-                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cette catégorie ?');">
-                                                <input type="hidden" name="action" value="delete_categorie">
-                                                <input type="hidden" name="id" value="<?php echo $cat['id']; ?>">
-                                                <button type="submit" class="action-btn danger" title="Supprimer">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
+                                    <th>Catégorie</th>
+                                    <th>Description</th>
+                                    <th>Nombre de plats</th>
+                                    <th>Actions</th>
                                 </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                <?php if (empty($categories)): ?>
+                                    <tr>
+                                        <td colspan="4">
+                                            <div class="empty-state"><i class="fas fa-layer-group"></i>
+                                                <p>Aucune catégorie trouvée</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php else: ?>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <tr>
+                                            <td><strong><?php echo h($cat['nom']); ?></strong></td>
+                                            <td><?php echo h($cat['description'] ?: '—'); ?></td>
+                                            <td><span class="status-badge status-actif"><?php echo $cat['nb_plats']; ?> plats</span></td>
+                                            <td>
+                                                <div class="cell-actions">
+                                                    <button class="action-btn" onclick="openCategoryModal(<?php echo $cat['id']; ?>)" title="Modifier">
+                                                        <i class="fas fa-pen"></i>
+                                                    </button>
+                                                    <form method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cette catégorie ?');">
+                                                        <input type="hidden" name="action" value="delete_categorie">
+                                                        <input type="hidden" name="id" value="<?php echo $cat['id']; ?>">
+                                                        <button type="submit" class="action-btn danger" title="Supprimer">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
             <?php endif; ?>
         </div>
     </main>
@@ -1403,13 +1513,13 @@ if (isset($_GET['success'])) {
                 <form id="platForm" method="POST" enctype="multipart/form-data">
                     <input type="hidden" name="action" id="platAction" value="create_plat">
                     <input type="hidden" name="id" id="platId" value="">
-                    
+
                     <div class="form-group">
                         <label>Catégorie</label>
                         <select class="form-control" name="categorie_id" id="platCategorie" required>
                             <option value="">Sélectionner une catégorie</option>
                             <?php foreach ($categories as $cat): ?>
-                            <option value="<?php echo $cat['id']; ?>"><?php echo h($cat['nom']); ?></option>
+                                <option value="<?php echo $cat['id']; ?>"><?php echo h($cat['nom']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -1466,7 +1576,7 @@ if (isset($_GET['success'])) {
                 <form id="categorieForm" method="POST">
                     <input type="hidden" name="action" id="categorieAction" value="create_categorie">
                     <input type="hidden" name="id" id="categorieId" value="">
-                    
+
                     <div class="form-group">
                         <label>Nom de la catégorie *</label>
                         <input type="text" class="form-control" name="nom" id="categorieNom" required>
@@ -1495,7 +1605,7 @@ if (isset($_GET['success'])) {
         // ============================================
         const themeToggle = document.getElementById('themeToggle');
         const savedTheme = localStorage.getItem('vivaciteTheme');
-        
+
         function applyTheme(theme) {
             document.body.classList.toggle('dark', theme === 'dark');
             const icon = themeToggle.querySelector('i');
@@ -1508,7 +1618,7 @@ if (isset($_GET['success'])) {
             }
             localStorage.setItem('vivaciteTheme', theme);
         }
-        
+
         applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
         themeToggle.addEventListener('click', () => {
             applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
@@ -1548,12 +1658,12 @@ if (isset($_GET['success'])) {
             const modal = document.getElementById('platModal');
             const title = document.getElementById('platModalTitle');
             const form = document.getElementById('platForm');
-            
+
             if (id) {
                 title.textContent = 'Modifier le plat';
                 document.getElementById('platAction').value = 'update_plat';
                 document.getElementById('platId').value = id;
-                
+
                 // Charger les données du plat via fetch
                 fetch(`../models/select/select-menu.php?get_plat=${id}`)
                     .then(res => res.json())
@@ -1565,7 +1675,7 @@ if (isset($_GET['success'])) {
                             document.getElementById('platCategorie').value = data.plat.categorie_id || '';
                             document.getElementById('platPopulaire').checked = data.plat.populaire == 1;
                             document.getElementById('platCurrentImage').value = data.plat.image_url || '';
-                            
+
                             // Prévisualisation de l'image
                             if (data.plat.image_url) {
                                 document.getElementById('imagePreview').innerHTML = `<img src="${resolveAssetUrl(data.plat.image_url)}" alt="Aperçu">`;
@@ -1582,7 +1692,7 @@ if (isset($_GET['success'])) {
                 form.reset();
                 resetImagePreview();
             }
-            
+
             modal.classList.add('active');
         }
 
@@ -1625,12 +1735,12 @@ if (isset($_GET['success'])) {
             const modal = document.getElementById('categorieModal');
             const title = document.getElementById('categorieModalTitle');
             const form = document.getElementById('categorieForm');
-            
+
             if (id) {
                 title.textContent = 'Modifier la catégorie';
                 document.getElementById('categorieAction').value = 'update_categorie';
                 document.getElementById('categorieId').value = id;
-                
+
                 // Charger les données
                 fetch(`../models/select/select-menu.php?get_categorie=${id}`)
                     .then(res => res.json())
@@ -1646,7 +1756,7 @@ if (isset($_GET['success'])) {
                 document.getElementById('categorieId').value = '';
                 form.reset();
             }
-            
+
             modal.classList.add('active');
         }
 
@@ -1674,7 +1784,7 @@ if (isset($_GET['success'])) {
             document.getElementById('categorieModal').addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) closeCategorieModal();
             });
-            
+
             // Fermeture avec Échap
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
@@ -1685,4 +1795,5 @@ if (isset($_GET['success'])) {
         });
     </script>
 </body>
+
 </html>

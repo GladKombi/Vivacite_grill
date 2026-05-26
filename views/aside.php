@@ -1,4 +1,5 @@
 ﻿<?php
+
 /**
  * ============================================
  * MENU LATÉRAL DYNAMIQUE - VIVACITÉ GRILL
@@ -30,7 +31,7 @@ if (!isset($menus) || !is_array($menus) || empty($menus)) {
         'Gestion' => [
             ['id' => 'dashboard',  'icon' => 'fas fa-chart-line', 'label' => 'Tableau de bord', 'link' => 'dashboard.php'],
             ['id' => 'commandes',  'icon' => 'fas fa-utensils',   'label' => 'Commandes',       'link' => 'commandes.php'],
-        ['id' => 'plan_salle', 'icon' => 'fas fa-chair',      'label' => 'Plan de salle',   'link' => 'plan-salle.php'],
+            ['id' => 'plan_salle', 'icon' => 'fas fa-chair',      'label' => 'Plan de salle',   'link' => 'plan-salle.php'],
             ['id' => 'carte_menu', 'icon' => 'fas fa-book-open',  'label' => 'Carte & Menu',    'link' => 'carte-menu.php'],
         ],
         'Opérations' => [
@@ -39,7 +40,7 @@ if (!isset($menus) || !is_array($menus) || empty($menus)) {
             ['id' => 'personnel',  'icon' => 'fas fa-user-tie',    'label' => 'Personnel',      'link' => 'personnel.php'],
         ],
         'Finances' => [
-            ['id' => 'comptabilite', 'icon' => 'fas fa-euro-sign', 'label' => 'Comptabilité',   'link' => 'comptabilite.php'],
+            ['id' => 'comptabilite', 'icon' => 'fas fa-coins', 'label' => 'Comptabilité',   'link' => 'comptabilite.php'],
             ['id' => 'analytics',    'icon' => 'fas fa-chart-pie', 'label' => 'Analytics',      'link' => 'analytics.php'],
         ]
     ];
@@ -61,15 +62,15 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </div>
 
     <?php if (in_array('commandes', $accessibleMenus)): ?>
-    <button class="new-chat-btn" onclick="window.location.href='../commandes.php?action=new'">
-        <i class="fas fa-plus"></i>
-        Nouvelle commande
-    </button>
+        <button class="new-chat-btn" onclick="window.location.href='../commandes.php?action=new'">
+            <i class="fas fa-plus"></i>
+            Nouvelle commande
+        </button>
     <?php endif; ?>
 
     <nav class="sidebar-nav">
         <?php foreach ($menus as $section => $items): ?>
-            <?php 
+            <?php
             $sectionHtml = '';
             foreach ($items as $item) {
                 // Vérifier si l'utilisateur a accès à ce menu
@@ -84,10 +85,10 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             // N'afficher la section que si elle contient au moins un élément
             if (!empty($sectionHtml)):
             ?>
-            <div class="nav-section">
-                <div class="nav-section-title"><?php echo h($section); ?></div>
-                <?php echo $sectionHtml; ?>
-            </div>
+                <div class="nav-section">
+                    <div class="nav-section-title"><?php echo h($section); ?></div>
+                    <?php echo $sectionHtml; ?>
+                </div>
             <?php endif; ?>
         <?php endforeach; ?>
     </nav>
@@ -105,9 +106,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     <?php echo h($currentUser['role_label'] ?? getRoleLabel($currentUser['role'] ?? null)); ?>
                 </div>
             </div>
-            <a href="../models/logout.php" 
-               style="color: rgba(255,255,255,0.3); font-size: 0.8rem;" 
-               title="Déconnexion">
+            <a href="../models/logout.php"
+                style="color: rgba(255,255,255,0.3); font-size: 0.8rem;"
+                title="Déconnexion">
                 <i class="fas fa-sign-out-alt"></i>
             </a>
         </div>

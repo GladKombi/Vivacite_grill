@@ -1101,10 +1101,8 @@ $toasts = getToasts();
 
         function formatMoney(a) {
             return new Intl.NumberFormat('fr-FR', {
-                style: 'currency',
-                currency: 'XOF',
                 minimumFractionDigits: 0
-            }).format(a || 0);
+            }).format(a || 0) + ' Fc';
         }
 
         function formatDate(d) {

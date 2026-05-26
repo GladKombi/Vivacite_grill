@@ -3,6 +3,8 @@
 /**
  * Page d'accueil - Vivacité Grill
  * Vitrine publique + point d'entrée vers l'administration
+ * Avec système de commande en ligne intégré
+ * Localisation : Butembo, RD Congo
  */
 
 require_once __DIR__ . '/config/database.php';
@@ -20,11 +22,36 @@ if (isLoggedIn()) {
     exit;
 }
 
-// Récupérer les éventuels messages toast (déconnexion, etc.)
+// ============================================
+// CHARGEMENT DES PLATS DEPUIS LA BDD
+// ============================================
+$categories = [];
+$platsByCategorie = [];
+
+try {
+    $stmt = $pdo->query("SELECT id, nom, description FROM categories_plats WHERE `delete` = 0 ORDER BY nom");
+    $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($categories as $cat) {
+        $stmt = $pdo->prepare("
+            SELECT id, nom, description, prix, image_url, populaire 
+            FROM plats 
+            WHERE categorie_id = :cat_id AND `delete` = 0 
+            ORDER BY populaire DESC, nom
+        ");
+        $stmt->execute([':cat_id' => $cat['id']]);
+        $plats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!empty($plats)) {
+            $platsByCategorie[$cat['id']] = ['categorie' => $cat, 'plats' => $plats];
+        }
+    }
+} catch (PDOException $e) {
+    // Silencieux
+}
+
 $toasts = getToasts();
 $hasToasts = !empty($toasts);
-
-// Messages d'erreur éventuels
 $error = isset($_GET['error']) ? $_GET['error'] : '';
 ?>
 <!DOCTYPE html>
@@ -33,15 +60,12 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vivacité Grill | Fast Food Premium</title>
+    <title>Vivacité Grill | Fast Food Premium - Butembo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Styles des toasts -->
     <?php include __DIR__ . '/config/toast.css.php'; ?>
-
     <style>
         * {
             margin: 0;
@@ -57,12 +81,24 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             --secondary-dark: #b8941f;
             --bg-warm: #f8f7f4;
             --bg-cream: #f0efe9;
+            --bg-white: #ffffff;
             --text-dark: #111111;
             --text-muted: #666;
+            --text-light: #999;
             --glass: rgba(10, 10, 10, 0.75);
             --glass-border: rgba(212, 175, 55, 0.3);
             --shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.2);
             --gold-glow: 0 0 20px rgba(212, 175, 55, 0.3);
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 50px;
+            --transition: all 0.3s ease;
         }
 
         html {
@@ -74,18 +110,20 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background-color: var(--bg-warm);
             color: var(--text-dark);
             overflow-x: hidden;
+            line-height: 1.6;
         }
 
         h1,
         h2,
         h3,
-        h4 {
+        h4,
+        h5,
+        h6 {
             font-family: 'Cormorant Garamond', serif;
             font-weight: 300;
             letter-spacing: -0.02em;
         }
 
-        /* Navigation */
         nav {
             position: fixed;
             top: 0;
@@ -95,15 +133,14 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             justify-content: space-between;
             align-items: center;
             z-index: 1000;
-            transition: all 0.4s ease;
+            transition: var(--transition);
         }
 
         nav.scrolled {
-            background: rgba(10, 10, 10, 0.9);
+            background: rgba(10, 10, 10, 0.95);
             backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
-            padding: 0.8rem 4%;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+            padding: 0.7rem 4%;
         }
 
         .logo-container {
@@ -116,11 +153,12 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             height: 50px;
             width: auto;
             filter: brightness(0) invert(1);
-            transition: all 0.3s;
+            transition: var(--transition);
         }
 
         nav.scrolled .logo-img {
             filter: none;
+            height: 42px;
         }
 
         .logo-text {
@@ -128,31 +166,31 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             font-size: 1.5rem;
             font-weight: 600;
             color: var(--secondary);
-            text-decoration: none;
             letter-spacing: 0.05em;
         }
 
         .nav-links {
             display: flex;
-            gap: 2.5rem;
+            gap: 2rem;
             list-style: none;
             align-items: center;
         }
 
         .nav-links a {
             text-decoration: none;
-            color: white;
-            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.85rem;
             font-weight: 400;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.03em;
             position: relative;
             transition: color 0.3s;
+            padding: 0.5rem 0;
         }
 
         .nav-links a::after {
             content: '';
             position: absolute;
-            bottom: -5px;
+            bottom: 0;
             left: 0;
             width: 0;
             height: 2px;
@@ -160,46 +198,49 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             transition: width 0.3s;
         }
 
+        .nav-links a:hover {
+            color: var(--secondary);
+        }
+
         .nav-links a:hover::after {
             width: 100%;
         }
 
         .nav-cta {
-            padding: 0.6rem 1.5rem;
-            background: var(--secondary);
+            padding: 0.6rem 1.5rem !important;
+            background: var(--secondary) !important;
             color: var(--primary) !important;
-            border-radius: 50px;
+            border-radius: var(--radius-xl) !important;
             font-weight: 600 !important;
-            transition: all 0.3s;
+            display: flex !important;
+            align-items: center;
+            gap: 6px;
         }
 
         .nav-cta:hover {
-            background: var(--secondary-light);
-            box-shadow: var(--gold-glow);
+            background: var(--secondary-light) !important;
+            box-shadow: var(--gold-glow) !important;
         }
 
         .nav-cta::after {
             display: none !important;
         }
 
-        /* Bouton de connexion admin */
         .nav-login {
-            padding: 0.6rem 1.2rem;
-            background: transparent;
-            color: white !important;
-            border-radius: 50px;
+            padding: 0.6rem 1.2rem !important;
+            background: transparent !important;
+            color: rgba(255, 255, 255, 0.9) !important;
+            border-radius: var(--radius-xl) !important;
             font-weight: 500 !important;
-            border: 1px solid rgba(212, 175, 55, 0.5);
-            transition: all 0.3s;
-            display: flex;
+            border: 1px solid rgba(212, 175, 55, 0.5) !important;
+            display: flex !important;
             align-items: center;
             gap: 6px;
         }
 
         .nav-login:hover {
-            background: var(--secondary);
+            background: var(--secondary) !important;
             color: var(--primary) !important;
-            border-color: var(--secondary);
         }
 
         .nav-login::after {
@@ -211,6 +252,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             flex-direction: column;
             gap: 5px;
             cursor: pointer;
+            z-index: 1101;
         }
 
         .mobile-menu span {
@@ -220,7 +262,6 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             transition: 0.3s;
         }
 
-        /* Hero Section with Image Slider */
         .hero {
             position: relative;
             height: 100vh;
@@ -260,7 +301,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             width: 100%;
             height: 100%;
             object-fit: cover;
-            filter: brightness(0.6);
+            filter: brightness(0.55);
         }
 
         .hero-overlay {
@@ -269,7 +310,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(to bottom, rgba(10, 10, 10, 0.3), rgba(10, 10, 10, 0.85));
+            background: linear-gradient(to bottom, rgba(10, 10, 10, 0.2) 0%, rgba(10, 10, 10, 0.6) 50%, rgba(10, 10, 10, 0.9) 100%);
             z-index: 0;
         }
 
@@ -296,7 +337,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: var(--glass);
             backdrop-filter: blur(10px);
             border: 1px solid var(--glass-border);
-            border-radius: 50px;
+            border-radius: var(--radius-xl);
             font-size: 0.85rem;
             letter-spacing: 0.2em;
             text-transform: uppercase;
@@ -341,11 +382,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             text-decoration: none;
             font-weight: 600;
             letter-spacing: 0.05em;
-            border-radius: 50px;
-            transition: all 0.3s ease;
+            border-radius: var(--radius-xl);
+            transition: var(--transition);
             border: 2px solid var(--secondary);
             text-transform: uppercase;
             font-size: 0.9rem;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
         }
 
         .btn-primary:hover {
@@ -362,11 +405,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             text-decoration: none;
             font-weight: 400;
             letter-spacing: 0.05em;
-            border-radius: 50px;
+            border-radius: var(--radius-xl);
             border: 1px solid rgba(212, 175, 55, 0.5);
-            transition: all 0.3s ease;
+            transition: var(--transition);
             text-transform: uppercase;
             font-size: 0.9rem;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
         }
 
         .btn-secondary:hover {
@@ -392,17 +437,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: rgba(255, 255, 255, 0.3);
             border: 2px solid transparent;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: var(--transition);
         }
 
         .dot.active {
             background: var(--secondary);
             border-color: var(--secondary);
             transform: scale(1.2);
-        }
-
-        .dot:hover {
-            background: var(--secondary-light);
         }
 
         .slider-progress {
@@ -432,7 +473,61 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             z-index: 2;
         }
 
-        /* Menu Section */
+        .features-section {
+            padding: 6rem 4%;
+            background: var(--bg-white);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-item {
+            text-align: center;
+            padding: 2.5rem 2rem;
+            background: var(--bg-warm);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            transition: var(--transition);
+        }
+
+        .feature-item:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 1.5rem;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary);
+            font-size: 1.8rem;
+            border: 2px solid var(--secondary);
+        }
+
+        .feature-title {
+            font-size: 1.6rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .feature-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
         .menu-section {
             padding: 8rem 4%;
             background: var(--bg-warm);
@@ -475,23 +570,41 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             border-radius: 2px;
         }
 
+        .menu-category-title {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            text-align: center;
+            font-weight: 400;
+        }
+
+        .menu-category-title::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 2px;
+            background: var(--secondary);
+            margin: 0.8rem auto 0;
+        }
+
         .menu-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 2rem;
             max-width: 1400px;
-            margin: 0 auto;
+            margin: 0 auto 2rem;
         }
 
         .menu-card {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(212, 175, 55, 0.2);
-            border-radius: 20px;
+            background: var(--bg-white);
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            border-radius: var(--radius-lg);
             overflow: hidden;
-            transition: all 0.4s ease;
+            transition: var(--transition);
             box-shadow: var(--shadow);
             position: relative;
+            display: flex;
+            flex-direction: column;
         }
 
         .menu-card::before {
@@ -504,11 +617,12 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: linear-gradient(90deg, var(--secondary), var(--secondary-light));
             opacity: 0;
             transition: opacity 0.3s;
+            z-index: 2;
         }
 
         .menu-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), var(--gold-glow);
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-lg), var(--gold-glow);
         }
 
         .menu-card:hover::before {
@@ -517,7 +631,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 
         .menu-image {
             width: 100%;
-            height: 240px;
+            height: 220px;
             object-fit: cover;
             transition: transform 0.6s ease;
         }
@@ -527,7 +641,10 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         }
 
         .menu-content {
-            padding: 2rem;
+            padding: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
         }
 
         .menu-category {
@@ -540,17 +657,18 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         }
 
         .menu-title {
-            font-family: 'Cormorant Garamond', serif;
             font-size: 1.5rem;
             color: var(--primary);
             margin-bottom: 0.5rem;
+            font-weight: 600;
         }
 
         .menu-description {
             color: var(--text-muted);
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             line-height: 1.6;
             margin-bottom: 1rem;
+            flex: 1;
         }
 
         .menu-footer {
@@ -558,11 +676,11 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             justify-content: space-between;
             align-items: center;
             padding-top: 1rem;
-            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            border-top: 1px solid rgba(212, 175, 55, 0.15);
+            margin-top: auto;
         }
 
         .menu-price {
-            font-family: 'Cormorant Garamond', serif;
             font-size: 1.6rem;
             color: var(--primary);
             font-weight: 600;
@@ -570,28 +688,51 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 
         .menu-price span {
             color: var(--secondary-dark);
-            font-size: 1rem;
+            font-size: 0.9rem;
         }
 
-        .menu-btn {
-            padding: 0.5rem 1.5rem;
+        .add-to-cart-btn {
+            padding: 0.6rem 1.5rem;
             background: var(--primary);
             color: var(--secondary);
-            text-decoration: none;
-            font-size: 0.85rem;
-            border-radius: 25px;
-            transition: all 0.3s;
+            font-size: 0.82rem;
+            border-radius: var(--radius-xl);
+            transition: var(--transition);
             font-weight: 500;
             border: 1px solid var(--secondary);
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
         }
 
-        .menu-btn:hover {
+        .add-to-cart-btn:hover {
             background: var(--secondary);
             color: var(--primary);
             box-shadow: var(--gold-glow);
         }
 
-        /* Story Section */
+        .add-to-cart-btn.in-cart {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .qty-indicator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
         .story-section {
             position: relative;
             padding: 10rem 4%;
@@ -609,7 +750,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
-            opacity: 0.15;
+            opacity: 0.12;
         }
 
         .story-content {
@@ -624,10 +765,10 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         .story-badge {
             display: inline-block;
             padding: 0.5rem 1.5rem;
-            background: rgba(212, 175, 55, 0.2);
+            background: rgba(212, 175, 55, 0.15);
             backdrop-filter: blur(10px);
             border: 1px solid var(--glass-border);
-            border-radius: 50px;
+            border-radius: var(--radius-xl);
             font-size: 0.85rem;
             letter-spacing: 0.2em;
             text-transform: uppercase;
@@ -657,21 +798,26 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         .story-stats {
             display: flex;
             justify-content: center;
-            gap: 4rem;
+            gap: 3rem;
             flex-wrap: wrap;
         }
 
         .stat-item {
             text-align: center;
-            padding: 1.5rem;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
+            padding: 2rem 2.5rem;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius);
             border: 1px solid rgba(212, 175, 55, 0.2);
-            min-width: 150px;
+            min-width: 160px;
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--secondary);
         }
 
         .stat-number {
-            font-family: 'Cormorant Garamond', serif;
             font-size: 3rem;
             color: var(--secondary);
             display: block;
@@ -686,64 +832,16 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             margin-top: 0.5rem;
         }
 
-        /* Features Section */
-        .features-section {
-            padding: 6rem 4%;
-            background: var(--bg-cream);
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 3rem;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .feature-item {
-            text-align: center;
-            padding: 2rem;
-        }
-
-        .feature-icon {
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 1.5rem;
-            background: var(--primary);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--secondary);
-            font-size: 1.5rem;
-            border: 2px solid var(--secondary);
-        }
-
-        .feature-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.5rem;
-            color: var(--primary);
-            margin-bottom: 0.5rem;
-        }
-
-        .feature-text {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            line-height: 1.6;
-        }
-
-        /* Footer */
         footer {
             background: var(--primary);
             padding: 6rem 4% 2rem;
-            position: relative;
             color: white;
         }
 
         .map-container {
             width: 100%;
             height: 400px;
-            border-radius: 20px;
+            border-radius: var(--radius-lg);
             overflow: hidden;
             margin-bottom: 4rem;
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
@@ -755,7 +853,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             width: 100%;
             height: 100%;
             border: none;
-            filter: grayscale(0.3) contrast(1.1);
+            filter: grayscale(0.2) contrast(1.1);
         }
 
         .map-overlay {
@@ -765,7 +863,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             right: 0;
             bottom: 0;
             pointer-events: none;
-            border-radius: 20px;
+            border-radius: var(--radius-lg);
             box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.3);
         }
 
@@ -774,27 +872,30 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             bottom: 20px;
             left: 20px;
             background: rgba(10, 10, 10, 0.9);
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
+            padding: 1.2rem 1.8rem;
+            border-radius: var(--radius);
             border: 1px solid var(--secondary);
             z-index: 2;
+            backdrop-filter: blur(10px);
         }
 
         .map-info h4 {
             color: var(--secondary);
             font-size: 1.1rem;
             margin-bottom: 0.3rem;
+            font-weight: 600;
         }
 
         .map-info p {
             color: rgba(255, 255, 255, 0.8);
             font-size: 0.85rem;
+            margin: 0;
         }
 
         .footer-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 4rem;
+            gap: 3rem;
             max-width: 1400px;
             margin: 0 auto 4rem;
         }
@@ -809,18 +910,22 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             font-size: 2rem;
             color: var(--secondary);
             margin-bottom: 1rem;
+            font-weight: 600;
         }
 
         .footer-brand p {
             color: rgba(255, 255, 255, 0.7);
             line-height: 1.6;
             margin-bottom: 1.5rem;
+            font-size: 0.9rem;
         }
 
-        .footer-links h4 {
+        .footer-links h4,
+        .footer-contact h4 {
             font-size: 1.2rem;
             color: var(--secondary);
             margin-bottom: 1.5rem;
+            font-weight: 600;
         }
 
         .footer-links ul {
@@ -834,8 +939,8 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         .footer-links a {
             color: rgba(255, 255, 255, 0.7);
             text-decoration: none;
-            transition: all 0.3s;
-            display: inline-block;
+            transition: var(--transition);
+            font-size: 0.9rem;
         }
 
         .footer-links a:hover {
@@ -849,6 +954,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             display: flex;
             align-items: center;
             gap: 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .footer-contact i {
+            color: var(--secondary);
+            width: 16px;
+            text-align: center;
         }
 
         .social-links {
@@ -858,8 +970,8 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         }
 
         .social-links a {
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             border-radius: 50%;
             border: 1px solid var(--secondary);
             display: flex;
@@ -867,24 +979,29 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             justify-content: center;
             color: var(--secondary);
             text-decoration: none;
-            transition: all 0.3s;
+            transition: var(--transition);
         }
 
         .social-links a:hover {
             background: var(--secondary);
             color: var(--primary);
             transform: translateY(-3px);
+            box-shadow: var(--gold-glow);
         }
 
         .footer-bottom {
             text-align: center;
             padding-top: 2rem;
-            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            border-top: 1px solid rgba(212, 175, 55, 0.15);
             color: rgba(255, 255, 255, 0.5);
-            font-size: 0.9rem;
+            font-size: 0.85rem;
         }
 
-        /* Floating Action Button */
+        .footer-bottom a {
+            color: var(--secondary);
+            text-decoration: none;
+        }
+
         .fab {
             position: fixed;
             bottom: 2rem;
@@ -899,20 +1016,21 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: var(--secondary);
             color: var(--primary);
             border: none;
-            font-size: 1.8rem;
+            font-size: 1.6rem;
             cursor: pointer;
             box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4);
-            transition: all 0.3s ease;
+            transition: var(--transition);
             display: flex;
             align-items: center;
             justify-content: center;
             text-decoration: none;
-            font-weight: bold;
+            animation: pulse 2s infinite;
         }
 
         .fab-button:hover {
-            transform: scale(1.1) rotate(90deg);
+            transform: scale(1.1);
             box-shadow: 0 6px 30px rgba(212, 175, 55, 0.6);
+            animation: none;
         }
 
         .fab-label {
@@ -923,21 +1041,357 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: var(--primary);
             color: var(--secondary);
             padding: 0.6rem 1.2rem;
-            border-radius: 8px;
+            border-radius: var(--radius);
             font-size: 0.85rem;
             white-space: nowrap;
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.3s;
             border: 1px solid var(--secondary);
-            font-weight: 500;
         }
 
         .fab:hover .fab-label {
             opacity: 1;
         }
 
-        /* Animations */
+        .cart-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+        }
+
+        .cart-overlay.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .cart-modal {
+            background: var(--bg-white);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            animation: cartSlideIn 0.3s ease;
+        }
+
+        @keyframes cartSlideIn {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .cart-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg-white);
+            z-index: 10;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+
+        .cart-header h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cart-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+            background: var(--bg-white);
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            color: var(--text-muted);
+        }
+
+        .cart-close:hover {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .cart-body {
+            padding: 20px 24px;
+        }
+
+        .cart-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .cart-empty i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .cart-item-price {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .cart-item-qty {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qty-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+            background: var(--bg-white);
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .qty-btn:hover {
+            background: var(--secondary);
+            color: var(--primary);
+            border-color: var(--secondary);
+        }
+
+        .qty-value {
+            font-weight: 600;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .cart-item-total {
+            font-weight: 700;
+            color: var(--secondary-dark);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .cart-item-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .cart-footer {
+            padding: 16px 24px;
+            border-top: 1px solid rgba(212, 175, 55, 0.15);
+            position: sticky;
+            bottom: 0;
+            background: var(--bg-white);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        }
+
+        .cart-type-selector {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .cart-type-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            border: 1px solid #ddd;
+            background: var(--bg-white);
+            color: var(--text-muted);
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .cart-type-btn i {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 1rem;
+        }
+
+        .cart-type-btn.active {
+            background: var(--secondary);
+            color: var(--primary);
+            border-color: var(--secondary);
+        }
+
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            font-size: 1.1rem;
+        }
+
+        .cart-total strong {
+            font-size: 1.6rem;
+            color: var(--secondary-dark);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+            background: var(--bg-white);
+            color: var(--text-dark);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+
+        .btn-full {
+            width: 100%;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-order {
+            background: var(--secondary);
+            color: var(--primary);
+        }
+
+        .btn-order:hover {
+            background: var(--secondary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-order:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: toastIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 380px;
+        }
+
+        @keyframes toastIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-success {
+            background: var(--success);
+        }
+
+        .toast-error {
+            background: var(--danger);
+        }
+
+        .toast-warning {
+            background: var(--warning);
+            color: #000;
+        }
+
         @keyframes fadeInUp {
             from {
                 opacity: 0;
@@ -993,25 +1447,30 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             }
         }
 
-        .fab-button {
-            animation: pulse 2s infinite;
+        @media (max-width: 1024px) {
+            .menu-grid {
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            }
+
+            .footer-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .nav-links {
                 display: none;
                 position: absolute;
                 top: 100%;
                 right: 4%;
-                background: rgba(10, 10, 10, 0.96);
-                padding: 1rem 1.25rem;
-                border-radius: 18px;
+                background: rgba(10, 10, 10, 0.98);
+                padding: 1.5rem;
+                border-radius: var(--radius-lg);
                 flex-direction: column;
                 gap: 1rem;
                 width: calc(100% - 8%);
-                max-width: 280px;
-                box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
+                max-width: 300px;
+                box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
                 z-index: 1100;
             }
 
@@ -1019,22 +1478,20 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                 display: flex;
             }
 
-            .nav-links a {
-                color: white;
-            }
-
             .mobile-menu {
                 display: flex;
             }
 
             .mobile-menu.active span:nth-child(1) {
-                transform: translateY(8px) rotate(45deg);
+                transform: translateY(7px) rotate(45deg);
             }
+
             .mobile-menu.active span:nth-child(2) {
                 opacity: 0;
             }
+
             .mobile-menu.active span:nth-child(3) {
-                transform: translateY(-8px) rotate(-45deg);
+                transform: translateY(-7px) rotate(-45deg);
             }
 
             .hero h1 {
@@ -1057,13 +1514,17 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                 grid-template-columns: 1fr;
             }
 
+            .menu-image {
+                height: 180px;
+            }
+
             .story-stats {
                 gap: 1.5rem;
             }
 
             .stat-item {
                 min-width: 120px;
-                padding: 1rem;
+                padding: 1.5rem;
             }
 
             .map-container {
@@ -1076,6 +1537,11 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                 padding: 0.8rem 1rem;
             }
 
+            .footer-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
             .fab {
                 bottom: 1.5rem;
                 right: 1.5rem;
@@ -1084,28 +1550,85 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             .fab-button {
                 width: 55px;
                 height: 55px;
-                font-size: 1.5rem;
+                font-size: 1.4rem;
+            }
+
+            .cart-modal {
+                max-width: 100%;
+                max-height: 100vh;
+                border-radius: 0;
+            }
+
+            .cart-header,
+            .cart-footer {
+                border-radius: 0;
+            }
+
+            .cart-type-btn {
+                font-size: 0.7rem;
+                padding: 8px 4px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-content {
+                padding: 1rem;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 0.8rem 1.5rem;
+                font-size: 0.8rem;
+            }
+
+            .menu-section,
+            .features-section {
+                padding: 4rem 4%;
+            }
+
+            .story-section {
+                padding: 6rem 4%;
+            }
+
+            .story-stats {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            footer {
+                padding: 4rem 4% 1.5rem;
+            }
+
+            .menu-footer {
+                flex-direction: column;
+                gap: 0.8rem;
+                align-items: flex-start;
             }
         }
     </style>
 </head>
 
 <body>
-
-    <!-- Stocker les toasts PHP pour JavaScript -->
+    <div class="toast-container" id="toastContainer"></div>
     <?php if ($hasToasts || !empty($error)): ?>
         <script id="toastData" type="application/json">
             <?php
             $allToasts = $toasts;
-            if (!empty($error)) {
-                $allToasts[] = ['type' => 'error', 'message' => $error, 'title' => 'Erreur'];
-            }
+            if (!empty($error)) $allToasts[] = ['type' => 'error', 'message' => $error, 'title' => 'Erreur'];
             echo json_encode($allToasts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
             ?>
         </script>
     <?php endif; ?>
 
-    <!-- Navigation -->
+    <!-- NAVIGATION -->
     <nav id="navbar">
         <div class="logo-container">
             <img src="assets/img/LogoViva.png" alt="Vivacité Grill" class="logo-img">
@@ -1115,66 +1638,42 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             <li><a href="#menu">Menu</a></li>
             <li><a href="#histoire">Notre Histoire</a></li>
             <li><a href="#contact">Contact</a></li>
-            <li><a href="login.php" class="nav-login">
-                    <i class="fas fa-lock"></i> Espace Pro
-                </a></li>
-            <li><a href="#reservation" class="nav-cta">Commander</a></li>
+            <li><a href="login.php" class="nav-login"><i class="fas fa-lock"></i> Espace Pro</a></li>
+            <li><a href="#" class="nav-cta" onclick="openCart();return false;"><i class="fas fa-shopping-basket"></i> <span id="cartCount"></span></a></li>
         </ul>
-        <div class="mobile-menu">
-            <span></span>
-            <span></span>
-            <span></span>
-        </div>
+        <div class="mobile-menu"><span></span><span></span><span></span></div>
     </nav>
 
-    <!-- Hero Section with Image Slider -->
+    <!-- HERO -->
     <section class="hero">
         <div class="hero-slider">
-            <div class="hero-slide active">
-                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Burger Premium">
-            </div>
-            <div class="hero-slide">
-                <img src="https://images.unsplash.com/photo-1544025162-d76690b60944?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Grillades">
-            </div>
-            <div class="hero-slide">
-                <img src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Frites Maison">
-            </div>
-            <div class="hero-slide">
-                <img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Dessert">
-            </div>
+            <div class="hero-slide active"><img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Burger"></div>
+            <div class="hero-slide"><img src="https://images.unsplash.com/photo-1544025162-d76690b60944?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Grillades"></div>
+            <div class="hero-slide"><img src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Frites"></div>
+            <div class="hero-slide"><img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" alt="Dessert"></div>
         </div>
-
         <div class="hero-overlay"></div>
-
         <div class="hero-content">
             <img src="assets/img/LogoViva.png" alt="Vivacité Grill" class="hero-logo">
             <div class="hero-badge">Fast Food Premium</div>
             <h1>Le Goût de l'<span>Excellence</span></h1>
             <p class="hero-subtitle">Des saveurs authentiques, une qualité premium, le plaisir immédiat</p>
             <div class="hero-cta">
-                <a href="#reservation" class="btn-primary">Commander Maintenant</a>
+                <a href="#" class="btn-primary" onclick="openCart();return false;">Commander Maintenant</a>
                 <a href="#menu" class="btn-secondary">Voir le Menu</a>
             </div>
         </div>
-
         <div class="slider-dots">
             <div class="dot active" data-slide="0"></div>
             <div class="dot" data-slide="1"></div>
             <div class="dot" data-slide="2"></div>
             <div class="dot" data-slide="3"></div>
         </div>
-
         <div class="slider-progress" id="progressBar"></div>
-
-        <div class="scroll-indicator">
-            <span>DÉCOUVRIR</span>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 5v14M19 12l-7 7-7-7" />
-            </svg>
-        </div>
+        <div class="scroll-indicator"><span>DÉCOUVRIR</span><i class="fas fa-chevron-down"></i></div>
     </section>
 
-    <!-- Features Section -->
+    <!-- FEATURES -->
     <section class="features-section">
         <div class="features-grid">
             <div class="feature-item">
@@ -1195,325 +1694,436 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         </div>
     </section>
 
-    <!-- Menu Section -->
+    <!-- MENU -->
     <section class="menu-section" id="menu">
-        <div class="section-header">
-            <span class="section-tag">Notre Carte</span>
+        <div class="section-header"><span class="section-tag">Notre Carte</span>
             <h2 class="section-title">Nos Spécialités</h2>
             <div class="gold-line"></div>
             <p class="section-subtitle">Des créations signatures qui marient tradition culinaire et modernité</p>
         </div>
-
-        <div class="menu-grid">
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Burger Premium" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Signature</span>
-                    <h3 class="menu-title">Le Vivacité Burger</h3>
-                    <p class="menu-description">Steak haché Angus, cheddar affiné, oignons caramélisés, sauce secrète maison, pain brioché artisanal</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">12,90 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
+        <?php if (!empty($platsByCategorie)): ?>
+            <?php foreach ($platsByCategorie as $catData): ?>
+                <div style="margin-bottom:3rem;">
+                    <h3 class="menu-category-title"><?php echo h($catData['categorie']['nom']); ?></h3>
+                    <div class="menu-grid">
+                        <?php foreach ($catData['plats'] as $plat): ?>
+                            <article class="menu-card" data-plat-id="<?php echo $plat['id']; ?>">
+                                <img src="<?php echo $plat['image_url'] ? h($plat['image_url']) : 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'; ?>" alt="<?php echo h($plat['nom']); ?>" class="menu-image">
+                                <div class="menu-content">
+                                    <span class="menu-category"><?php echo h($catData['categorie']['nom']); ?></span>
+                                    <h3 class="menu-title"><?php echo h($plat['nom']); ?></h3>
+                                    <p class="menu-description"><?php echo h($plat['description'] ?: 'Un délice à découvrir...'); ?></p>
+                                    <div class="menu-footer">
+                                        <span class="menu-price"><?php echo number_format($plat['prix'], 0, ',', ' '); ?> <span>Fc</span></span>
+                                        <button class="add-to-cart-btn" onclick="addToCart(<?php echo $plat['id']; ?>,'<?php echo h(addslashes($plat['nom'])); ?>',<?php echo $plat['prix']; ?>,event)" data-plat-id="<?php echo $plat['id']; ?>"><i class="fas fa-plus"></i> Ajouter</button>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
                     </div>
                 </div>
-            </article>
-
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1529006557810-274b9b2fc783?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Poulet Grillé" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Grillades</span>
-                    <h3 class="menu-title">Poulet Rôti aux Herbes</h3>
-                    <p class="menu-description">Suprême de poulet fermier mariné, herbes de Provence, frites maison au sel de Guérande</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">11,50 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="menu-grid">
+                <article class="menu-card">
+                    <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Burger" class="menu-image">
+                    <div class="menu-content"><span class="menu-category">Signature</span>
+                        <h3 class="menu-title">Le Vivacité Burger</h3>
+                        <p class="menu-description">Steak haché Angus, cheddar affiné, oignons caramélisés, sauce secrète</p>
+                        <div class="menu-footer"><span class="menu-price">12 900 <span>Fc</span></span><span class="menu-btn">Bientôt disponible</span></div>
                     </div>
-                </div>
-            </article>
-
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Wrap" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Wraps</span>
-                    <h3 class="menu-title">Wrap Saumon Avocat</h3>
-                    <p class="menu-description">Saumon fumé d'Écosse, avocat frais, cream cheese, épinards baby, tortilla maison</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">10,90 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
-                    </div>
-                </div>
-            </article>
-
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Frites" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Accompagnements</span>
-                    <h3 class="menu-title">Frites Premium</h3>
-                    <p class="menu-description">Pommes de terre locales, double cuisson, sel de Guérande, herbes fraîches, sauce au choix</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">4,50 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
-                    </div>
-                </div>
-            </article>
-
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Dessert" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Desserts</span>
-                    <h3 class="menu-title">Brownie Chocolat</h3>
-                    <p class="menu-description">Chocolat noir 70%, noix de pécan caramélisées, boule de glace vanille, sauce chocolat chaud</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">6,90 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
-                    </div>
-                </div>
-            </article>
-
-            <article class="menu-card">
-                <img src="https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Boisson" class="menu-image">
-                <div class="menu-content">
-                    <span class="menu-category">Boissons</span>
-                    <h3 class="menu-title">Smoothie Maison</h3>
-                    <p class="menu-description">Fruits frais du moment, base au choix (lait d'amande, coco ou yaourt), sirop d'agave bio</p>
-                    <div class="menu-footer">
-                        <span class="menu-price">5,50 <span>€</span></span>
-                        <a href="#" class="menu-btn">Ajouter</a>
-                    </div>
-                </div>
-            </article>
-        </div>
+                </article>
+            </div>
+        <?php endif; ?>
     </section>
 
-    <!-- Story Section -->
+    <!-- STORY -->
     <section class="story-section" id="histoire">
         <div class="parallax-bg"></div>
         <div class="story-content">
             <span class="story-badge">Notre Histoire</span>
             <h2 class="story-title">La <span>Vivacité</span> dans l'Âme</h2>
-            <p class="story-text">
-                Né d'une passion pour la cuisine authentique et le service rapide, Vivacité Grill révolutionne
-                le fast-food en proposant une expérience premium accessible à tous. Chaque plat est préparé
-                à la commande avec des ingrédients frais et locaux, dans un respect total des saveurs traditionnelles.
-                Notre mission : vous offrir l'excellence culinaire sans l'attente.
-            </p>
+            <p class="story-text">Né d'une passion pour la cuisine authentique et le service rapide, Vivacité Grill révolutionne le fast-food en proposant une expérience premium accessible à tous.</p>
             <div class="story-stats">
-                <div class="stat-item">
-                    <span class="stat-number">15min</span>
-                    <span class="stat-label">Temps moyen</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-number">100%</span>
-                    <span class="stat-label">Fait maison</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-number">50+</span>
-                    <span class="stat-label">Partenaires locaux</span>
-                </div>
+                <div class="stat-item"><span class="stat-number">15min</span><span class="stat-label">Temps moyen</span></div>
+                <div class="stat-item"><span class="stat-number">100%</span><span class="stat-label">Fait maison</span></div>
+                <div class="stat-item"><span class="stat-number">50+</span><span class="stat-label">Partenaires</span></div>
             </div>
         </div>
     </section>
 
-    <!-- Footer -->
+    <!-- FOOTER -->
     <footer id="contact">
         <div class="map-container">
-            <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2625.337894978083!2d2.2922926!3d48.8583701!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47e66e2964e34e2d%3A0x8ddca9ee380ef7e0!2sTour%20Eiffel!5e0!3m2!1sfr!2sfr!4v1704067200000!5m2!1sfr!2sfr"
-                allowfullscreen=""
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade">
-            </iframe>
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.0!2d29.2949263!3d0.1166!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x17602ffcfee91d05%3A0xd6df948104f514e!2svivacit%C3%A9%20grill!5e0!3m2!1sfr!2scd!4v1704067200000!5m2!1sfr!2scd" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
             <div class="map-overlay"></div>
             <div class="map-info">
                 <h4>Vivacité Grill</h4>
-                <p>📍 123 Avenue de la République, 75011 Paris</p>
+                <p>📍 Rue Président de la République, Q. Matanda, Vutetse, Butembo</p>
             </div>
         </div>
-
         <div class="footer-grid">
             <div class="footer-brand">
-                <img src="/mnt/agents/upload/LOGO LA VIVA copie fin.jpg.jpeg" alt="Vivacité Grill" class="logo-img">
+                <img src="assets/img/LogoViva.png" alt="Vivacité Grill" class="logo-img">
                 <h3>VIVACITÉ GRILL</h3>
-                <p>Fast food premium où qualité et rapidité se rencontrent. Une expérience culinaire unique, accessible à tous les gourmets pressés.</p>
-                <div class="social-links">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-tiktok"></i></a>
-                </div>
+                <p>Fast food premium où qualité et rapidité se rencontrent. Une expérience culinaire unique à Butembo.</p>
+                <div class="social-links"><a href="#"><i class="fab fa-facebook-f"></i></a><a href="#"><i class="fab fa-instagram"></i></a><a href="#"><i class="fab fa-tiktok"></i></a></div>
             </div>
-
             <div class="footer-links">
                 <h4>Liens Rapides</h4>
                 <ul>
                     <li><a href="#menu">Notre Carte</a></li>
                     <li><a href="#histoire">Notre Histoire</a></li>
                     <li><a href="#">Livraison</a></li>
-                    <li><a href="#">Programme Fidélité</a></li>
-                    <li><a href="/vivacite_grill/login.php"><i class="fas fa-lock"></i> Espace Administration</a></li>
+                    <li><a href="login.php"><i class="fas fa-lock"></i> Administration</a></li>
                 </ul>
             </div>
-
             <div class="footer-links">
                 <h4>Horaires</h4>
                 <ul>
-                    <li>Lundi - Vendredi : 11h - 23h</li>
-                    <li>Samedi : 11h - 00h</li>
-                    <li>Dimanche : 12h - 22h</li>
-                    <li style="margin-top: 1rem; color: var(--secondary);">Service continu</li>
+                    <li>Lundi - Samedi : 8h - 20h30</li>
+                    <li>Dimanche : 8h - 20h30</li>
+                    <li style="margin-top:0.5rem;color:var(--secondary);">Service continu</li>
                 </ul>
             </div>
-
             <div class="footer-contact">
                 <h4>Contact</h4>
-                <p><i class="fas fa-phone"></i> +33 1 42 60 00 00</p>
-                <p><i class="fas fa-envelope"></i> commande@vivacitegrill.fr</p>
-                <p><i class="fas fa-map-marker-alt"></i> 123 Avenue de la République, 75011 Paris</p>
-                <p><i class="fas fa-motorcycle"></i> Livraison disponible</p>
+                <p><i class="fas fa-phone"></i> +243 971 643 570</p>
+                <p><i class="fas fa-envelope"></i> contact@vivacite-grill.com</p>
+                <p><i class="fas fa-map-marker-alt"></i> Rue Président de la République, Q. Matanda, Butembo</p>
+                <p><i class="fas fa-globe"></i> vivacite-grill.com</p>
             </div>
         </div>
-
         <div class="footer-bottom">
-            <p>&copy; <?php echo date('Y'); ?> Vivacité Grill. Tous droits réservés. | <a href="/vivacite_grill/login.php" style="color: var(--secondary); text-decoration: none;">Administration</a></p>
+            <p>&copy; <?php echo date('Y'); ?> Vivacité Grill. Tous droits réservés. | <a href="login.php">Administration</a></p>
         </div>
     </footer>
 
-    <!-- Floating Action Button -->
-    <div class="fab">
-        <a href="#reservation" class="fab-button">+</a>
-        <span class="fab-label">Commander</span>
+    <!-- FAB -->
+    <div class="fab"><a href="#" class="fab-button" onclick="openCart();return false;"><i class="fas fa-shopping-basket"></i></a><span class="fab-label">Commander</span></div>
+
+    <!-- CART MODAL -->
+    <div class="cart-overlay" id="cartOverlay" onclick="closeCartOutside(event)">
+        <div class="cart-modal">
+            <div class="cart-header">
+                <h3><i class="fas fa-shopping-basket" style="color:#d4af37;"></i> Votre Commande</h3><button class="cart-close" onclick="closeCart()">&times;</button>
+            </div>
+            <div class="cart-body" id="cartBody">
+                <div class="cart-empty"><i class="fas fa-shopping-cart"></i>
+                    <p>Votre panier est vide</p><small>Ajoutez des plats depuis notre carte</small>
+                </div>
+            </div>
+            <div class="cart-footer" id="cartFooter" style="display:none;">
+                <div class="cart-type-selector">
+                    <button class="cart-type-btn active" data-type="sur_place" onclick="setTypeCommande('sur_place')"><i class="fas fa-utensils"></i> Sur place</button>
+                    <button class="cart-type-btn" data-type="a_emporter" onclick="setTypeCommande('a_emporter')"><i class="fas fa-shopping-bag"></i> À emporter</button>
+                    <button class="cart-type-btn" data-type="livraison" onclick="setTypeCommande('livraison')"><i class="fas fa-motorcycle"></i> Livraison</button>
+                </div>
+                <div id="livraisonFields" style="display:none;">
+                    <div class="form-group"><label>Adresse de livraison *</label><textarea id="adresseLivraison" rows="2" placeholder="Votre adresse complète..."></textarea></div>
+                </div>
+                <div class="form-group"><label>Votre nom *</label><input type="text" id="clientNom" placeholder="Votre nom complet" required></div>
+                <div class="form-group"><label>Téléphone *</label><input type="tel" id="clientTel" placeholder="Pour vous contacter" required></div>
+                <div class="cart-total"><span>Total</span><strong id="cartTotal">0 Fc</strong></div>
+                <button class="btn-full btn-order" id="btnValider" onclick="validerCommande()" disabled><i class="fas fa-check-circle"></i> Commander maintenant</button>
+            </div>
+        </div>
     </div>
 
-    <!-- Script des toasts -->
     <script src="assets/js/toast.js"></script>
-
     <script>
-        // Hero Slider
-        const slides = document.querySelectorAll('.hero-slide');
-        const dots = document.querySelectorAll('.dot');
-        const progressBar = document.getElementById('progressBar');
-        let currentSlide = 0;
-        const slideInterval = 5000;
-        let slideTimer;
+        const CART = {
+            items: [],
+            typeCommande: 'sur_place'
+        };
 
-        function goToSlide(index) {
-            slides[currentSlide].classList.remove('active');
-            dots[currentSlide].classList.remove('active');
-
-            currentSlide = index;
-            if (currentSlide >= slides.length) currentSlide = 0;
-            if (currentSlide < 0) currentSlide = slides.length - 1;
-
-            slides[currentSlide].classList.add('active');
-            dots[currentSlide].classList.add('active');
-
-            resetProgressBar();
+        function formatMoney(a) {
+            return new Intl.NumberFormat('fr-FR', {
+                style: 'currency',
+                currency: 'XOF',
+                minimumFractionDigits: 0
+            }).format(a || 0);
         }
 
-        function nextSlide() {
-            goToSlide(currentSlide + 1);
+        function escapeHtml(t) {
+            if (!t) return '';
+            const d = document.createElement('div');
+            d.textContent = t;
+            return d.innerHTML;
         }
 
-        function resetProgressBar() {
+        function showToast(type, msg) {
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-times-circle',
+                warning: 'fa-exclamation-triangle'
+            };
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            t.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i> ${msg}`;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => {
+                t.style.opacity = '0';
+                t.style.transition = 'opacity 0.3s';
+                setTimeout(() => t.remove(), 300);
+            }, 3000);
+        }
+
+        function addToCart(id, nom, prix, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const e = CART.items.find(i => i.plat_id === id);
+            if (e) e.quantite++;
+            else CART.items.push({
+                plat_id: id,
+                nom,
+                prix,
+                quantite: 1
+            });
+            updateCartUI();
+            updateMenuButtons();
+            showToast('success', 'Ajouté au panier');
+        }
+
+        function removeFromCart(i) {
+            CART.items.splice(i, 1);
+            updateCartUI();
+            updateMenuButtons();
+        }
+
+        function updateQty(i, d) {
+            CART.items[i].quantite += d;
+            if (CART.items[i].quantite <= 0) CART.items.splice(i, 1);
+            updateCartUI();
+            updateMenuButtons();
+        }
+
+        function updateCartUI() {
+            const total = CART.items.reduce((s, i) => s + i.quantite, 0);
+            const price = CART.items.reduce((s, i) => s + (i.prix * i.quantite), 0);
+            document.getElementById('cartCount').textContent = total > 0 ? `(${total})` : '';
+            const body = document.getElementById('cartBody');
+            const footer = document.getElementById('cartFooter');
+            if (CART.items.length === 0) {
+                body.innerHTML = '<div class="cart-empty"><i class="fas fa-shopping-cart"></i><p>Votre panier est vide</p></div>';
+                footer.style.display = 'none';
+                document.getElementById('btnValider').disabled = true;
+            } else {
+                body.innerHTML = CART.items.map((item, i) => `<div class="cart-item"><div class="cart-item-info"><div class="cart-item-name">${escapeHtml(item.nom)}</div><div class="cart-item-price">${formatMoney(item.prix)}/u</div></div><div class="cart-item-qty"><button class="qty-btn" onclick="updateQty(${i},-1)">−</button><span class="qty-value">${item.quantite}</span><button class="qty-btn" onclick="updateQty(${i},1)">+</button></div><div class="cart-item-total">${formatMoney(item.prix*item.quantite)}</div><i class="fas fa-times cart-item-remove" onclick="removeFromCart(${i})"></i></div>`).join('');
+                footer.style.display = 'block';
+                document.getElementById('cartTotal').textContent = formatMoney(price);
+                document.getElementById('btnValider').disabled = false;
+            }
+        }
+
+        function updateMenuButtons() {
+            document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+                const id = parseInt(btn.dataset.platId);
+                const item = CART.items.find(i => i.plat_id === id);
+                if (item && item.quantite > 0) {
+                    btn.classList.add('in-cart');
+                    btn.innerHTML = `<i class="fas fa-check"></i> Ajouté <span class="qty-indicator">${item.quantite}</span>`;
+                } else {
+                    btn.classList.remove('in-cart');
+                    btn.innerHTML = '<i class="fas fa-plus"></i> Ajouter';
+                }
+            });
+        }
+
+        function setTypeCommande(t) {
+            CART.typeCommande = t;
+            document.querySelectorAll('.cart-type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === t));
+            document.getElementById('livraisonFields').style.display = t === 'livraison' ? 'block' : 'none';
+        }
+
+        function openCart() {
+            document.getElementById('cartOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            updateCartUI();
+        }
+
+        function closeCart() {
+            document.getElementById('cartOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function closeCartOutside(e) {
+            if (e.target === e.currentTarget) closeCart();
+        }
+        async function validerCommande() {
+            if (CART.items.length === 0) {
+                showToast('error', 'Panier vide');
+                return;
+            }
+            const nom = document.getElementById('clientNom').value.trim();
+            const tel = document.getElementById('clientTel').value.trim();
+            if (!nom || !tel) {
+                showToast('error', 'Nom et téléphone requis');
+                return;
+            }
+            if (CART.typeCommande === 'livraison' && !document.getElementById('adresseLivraison').value.trim()) {
+                showToast('error', 'Adresse requise pour la livraison');
+                return;
+            }
+            const btn = document.getElementById('btnValider');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Création en cours...';
+            try {
+                const clientFormData = new URLSearchParams();
+                clientFormData.append('action', 'findOrCreateClient');
+                clientFormData.append('nom_complet', nom);
+                clientFormData.append('telephone', tel);
+                const clientResponse = await fetch('api/commande-public.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: clientFormData
+                });
+                const clientText = await clientResponse.text();
+                let clientData;
+                try {
+                    clientData = JSON.parse(clientText);
+                } catch (e) {
+                    throw new Error('Réponse invalide du serveur (client)');
+                }
+                if (!clientData.success || !clientData.client) {
+                    throw new Error(clientData.message || 'Erreur lors de la création du client');
+                }
+                const commandeParams = new URLSearchParams();
+                commandeParams.append('action', 'createCommande');
+                commandeParams.append('client_id', clientData.client.id);
+                commandeParams.append('type_commande', CART.typeCommande);
+                commandeParams.append('articles', JSON.stringify(CART.items));
+                if (CART.typeCommande === 'livraison') {
+                    commandeParams.append('adresse_livraison', document.getElementById('adresseLivraison').value.trim());
+                    commandeParams.append('frais_livraison', '0');
+                }
+                const commandeResponse = await fetch('api/commande-public.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: commandeParams
+                });
+                const commandeText = await commandeResponse.text();
+                let commandeData;
+                try {
+                    commandeData = JSON.parse(commandeText);
+                } catch (e) {
+                    throw new Error('Réponse invalide du serveur (commande)');
+                }
+                if (commandeData.success) {
+                    showToast('success', 'Commande créée avec succès ! ' + commandeData.numero);
+                    CART.items = [];
+                    updateCartUI();
+                    updateMenuButtons();
+                    setTimeout(() => {
+                        closeCart();
+                    }, 1500);
+                } else {
+                    throw new Error(commandeData.message || 'Erreur lors de la création de la commande');
+                }
+            } catch (e) {
+                showToast('error', e.message || 'Erreur de connexion au serveur');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Commander maintenant';
+            }
+        }
+
+        // Slider
+        const slides = document.querySelectorAll('.hero-slide'),
+            dots = document.querySelectorAll('.dot'),
+            progressBar = document.getElementById('progressBar');
+        let cs = 0,
+            st;
+        const si = 5000;
+
+        function gts(i) {
+            slides[cs].classList.remove('active');
+            dots[cs].classList.remove('active');
+            cs = i >= slides.length ? 0 : i < 0 ? slides.length - 1 : i;
+            slides[cs].classList.add('active');
+            dots[cs].classList.add('active');
+            rpb();
+        }
+
+        function ns() {
+            gts(cs + 1);
+        }
+
+        function rpb() {
             progressBar.style.transition = 'none';
             progressBar.style.width = '0%';
             setTimeout(() => {
-                progressBar.style.transition = `width ${slideInterval}ms linear`;
+                progressBar.style.transition = `width ${si}ms linear`;
                 progressBar.style.width = '100%';
             }, 50);
         }
 
-        function startSlider() {
-            resetProgressBar();
-            slideTimer = setInterval(nextSlide, slideInterval);
+        function ssl() {
+            rpb();
+            st = setInterval(ns, si);
         }
-
-        function stopSlider() {
-            clearInterval(slideTimer);
-            progressBar.style.transition = 'none';
-            progressBar.style.width = '0%';
-        }
-
-        dots.forEach((dot, index) => {
-            dot.addEventListener('click', () => {
-                stopSlider();
-                goToSlide(index);
-                startSlider();
-            });
-        });
-
-        startSlider();
-
-        // Navbar scroll effect
+        dots.forEach((d, i) => d.addEventListener('click', () => {
+            clearInterval(st);
+            gts(i);
+            ssl();
+        }));
+        ssl();
         window.addEventListener('scroll', () => {
-            const navbar = document.getElementById('navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
+            document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+            const p = document.querySelector('.parallax-bg');
+            if (p) p.style.transform = `translateY(${window.pageYOffset*0.5}px)`;
+        });
+        document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', function(e) {
+            if (this.getAttribute('href') === '#') return;
+            e.preventDefault();
+            const t = document.querySelector(this.getAttribute('href'));
+            if (t) t.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+            const nl = document.querySelector('.nav-links'),
+                mm = document.querySelector('.mobile-menu');
+            if (nl && mm && nl.classList.contains('open')) {
+                nl.classList.remove('open');
+                mm.classList.remove('active');
             }
+        }));
+        const mm = document.querySelector('.mobile-menu'),
+            nl = document.querySelector('.nav-links');
+        mm?.addEventListener('click', () => {
+            nl?.classList.toggle('open');
+            mm.classList.toggle('active');
         });
-
-        // Parallax effect
-        window.addEventListener('scroll', () => {
-            const parallax = document.querySelector('.parallax-bg');
-            const scrolled = window.pageYOffset;
-            parallax.style.transform = `translateY(${scrolled * 0.5}px)`;
-        });
-
-        // Smooth scroll
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-                const navLinks = document.querySelector('.nav-links');
-                const mobileMenu = document.querySelector('.mobile-menu');
-                if (navLinks && mobileMenu && navLinks.classList.contains('open')) {
-                    navLinks.classList.remove('open');
-                    mobileMenu.classList.remove('active');
+        const io = new IntersectionObserver((e) => {
+            e.forEach(en => {
+                if (en.isIntersecting) {
+                    en.target.style.opacity = '1';
+                    en.target.style.transform = 'translateY(0)';
                 }
             });
+        }, {
+            threshold: 0.1
         });
-
-        const mobileMenu = document.querySelector('.mobile-menu');
-        const navLinks = document.querySelector('.nav-links');
-        mobileMenu?.addEventListener('click', () => {
-            navLinks?.classList.toggle('open');
-            mobileMenu.classList.toggle('active');
+        document.querySelectorAll('.menu-card').forEach((c, i) => {
+            c.style.opacity = '0';
+            c.style.transform = 'translateY(30px)';
+            c.style.transition = `opacity 0.6s ease ${i*0.1}s, transform 0.6s ease ${i*0.1}s`;
+            io.observe(c);
         });
-
-        // Intersection Observer
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, observerOptions);
-
-        document.querySelectorAll('.menu-card').forEach((card, index) => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(30px)';
-            card.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
-            observer.observe(card);
+        document.querySelectorAll('.feature-item').forEach((c, i) => {
+            c.style.opacity = '0';
+            c.style.transform = 'translateY(20px)';
+            c.style.transition = `opacity 0.6s ease ${i*0.15}s, transform 0.6s ease ${i*0.15}s`;
+            io.observe(c);
         });
-
-        document.querySelectorAll('.feature-item').forEach((item, index) => {
-            item.style.opacity = '0';
-            item.style.transform = 'translateY(20px)';
-            item.style.transition = `opacity 0.6s ease ${index * 0.15}s, transform 0.6s ease ${index * 0.15}s`;
-            observer.observe(item);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeCart();
         });
     </script>
 </body>

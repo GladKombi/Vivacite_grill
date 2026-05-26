@@ -1592,11 +1592,9 @@ $hasToasts = !empty($toasts);
 
         function formatMoney(amount) {
             return new Intl.NumberFormat('fr-FR', {
-                style: 'currency',
-                currency: 'XOF',
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0
-            }).format(amount);
+            }).format(amount || 0) + ' Fc';
         }
 
         function capitalize(str) {

@@ -32,5 +32,5 @@ require_once __DIR__ . '/../config/toast.php';
 addToast('info', 'Vous avez été déconnecté avec succès. À bientôt !', 'Déconnexion');
 
 // Redirection
-header('Location: /vivacite_grill/index.php');
+header('Location: ../index.php');
 exit;

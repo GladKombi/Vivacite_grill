@@ -219,7 +219,7 @@ function addPaiementCommande($commandeId, $montant, $mode = 'especes') {
         
         if ($montant > $reste) {
             $pdo->rollBack();
-            return ['success' => false, 'message' => 'Le montant dépasse le reste à payer (' . formatMoney($reste) . ')'];
+            return ['success' => false, 'message' => 'Le montant dépasse le reste à payer (' . formatMoney($reste, 'Fc') . ')'];
         }
         
         // Enregistrer le paiement
@@ -261,7 +261,7 @@ function addPaiementCommande($commandeId, $montant, $mode = 'especes') {
         
         $pdo->commit();
         
-        return ['success' => true, 'message' => 'Paiement de ' . formatMoney($montant) . ' enregistré'];
+        return ['success' => true, 'message' => 'Paiement de ' . formatMoney($montant, 'Fc') . ' enregistré'];
         
     } catch (Exception $e) {
         $pdo->rollBack();
@@ -635,7 +635,7 @@ if (isset($_SESSION['toast_success'])) {
                 </div>
                 <div class="form-group">
                     <label>Reste à payer</label>
-                    <p style="font-size:1.2rem;font-weight:700;color:var(--danger);" id="paiementReste">0 FCFA</p>
+                    <p style="font-size:1.2rem;font-weight:700;color:var(--danger);" id="paiementReste">0 Fc</p>
                 </div>
                 <div class="form-group">
                     <label>Montant à payer</label>
@@ -663,7 +663,7 @@ if (isset($_SESSION['toast_success'])) {
         const APP = { currentPage: 1, currentSearch: '', perPage: 15, currentCommandeId: null, isLoading: false };
 
         function escapeHtml(t) { if(!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-        function formatMoney(a) { return new Intl.NumberFormat('fr-FR', {style:'currency',currency:'XOF',minimumFractionDigits:0}).format(a||0); }
+        function formatMoney(a) { return new Intl.NumberFormat('fr-FR', {minimumFractionDigits:0}).format(a||0) + ' Fc'; }
         function formatDate(d) { if(!d) return '—'; try { return new Date(d).toLocaleDateString('fr-FR',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return d; } }
         function statutLabel(s) { const l={en_attente:'En attente',confirmee:'Confirmée',prete:'Prête',servie:'Servie',en_livraison:'En livraison',livree:'Livrée',annulee:'Annulée',payee:'Payée'}; return l[s]||s; }
 

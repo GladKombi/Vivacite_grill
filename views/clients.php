@@ -961,7 +961,7 @@ function deleteAvis($avisId) {
         }
 
         function formatMoney(amount) {
-            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', minimumFractionDigits: 0 }).format(amount || 0);
+            return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0 }).format(amount || 0) + ' Fc';
         }
 
         function capitalize(str) { if (!str) return ''; return str.charAt(0).toUpperCase() + str.slice(1); }
