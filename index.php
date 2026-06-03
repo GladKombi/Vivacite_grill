@@ -1815,11 +1815,11 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             </div>
             <div class="cart-footer" id="cartFooter" style="display:none;">
                 <div class="cart-type-selector">
-                    <button class="cart-type-btn active" data-type="sur_place" onclick="setTypeCommande('sur_place')"><i class="fas fa-utensils"></i> Sur place</button>
-                    <button class="cart-type-btn" data-type="a_emporter" onclick="setTypeCommande('a_emporter')"><i class="fas fa-shopping-bag"></i> À emporter</button>
-                    <button class="cart-type-btn" data-type="livraison" onclick="setTypeCommande('livraison')"><i class="fas fa-motorcycle"></i> Livraison</button>
+                    <!-- <button class="cart-type-btn active" data-type="sur_place" onclick="setTypeCommande('sur_place')"><i class="fas fa-utensils"></i> Sur place</button>
+                    <button class="cart-type-btn" data-type="a_emporter" onclick="setTypeCommande('a_emporter')"><i class="fas fa-shopping-bag"></i> À emporter</button> -->
+                    <button class="cart-type-btn active" data-type="livraison" onclick="setTypeCommande('livraison')"><i class="fas fa-motorcycle"></i> Livraison</button>
                 </div>
-                <div id="livraisonFields" style="display:none;">
+                <div id="livraisonFields" style="display:block;">
                     <div class="form-group"><label>Adresse de livraison *</label><textarea id="adresseLivraison" rows="2" placeholder="Votre adresse complète..."></textarea></div>
                 </div>
                 <div class="form-group"><label>Votre nom *</label><input type="text" id="clientNom" placeholder="Votre nom complet" required></div>
@@ -1834,15 +1834,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
     <script>
         const CART = {
             items: [],
-            typeCommande: 'sur_place'
+            typeCommande: 'livraison'
         };
 
         function formatMoney(a) {
             return new Intl.NumberFormat('fr-FR', {
-                style: 'currency',
-                currency: 'XOF',
                 minimumFractionDigits: 0
-            }).format(a || 0);
+            }).format(a || 0) + ' Fc';
         }
 
         function escapeHtml(t) {

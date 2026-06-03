@@ -28,7 +28,6 @@ setcookie(
 
 // Redémarrer une session pour le toast
 session_start();
-require_once __DIR__ . '/../config/toast.php';
 addToast('info', 'Vous avez été déconnecté avec succès. À bientôt !', 'Déconnexion');
 
 // Redirection

@@ -1764,10 +1764,8 @@ if (isset($_SESSION['toast_error'])) {
 
         function formatMoney(a) {
             return new Intl.NumberFormat('fr-FR', {
-                style: 'currency',
-                currency: 'XOF',
                 minimumFractionDigits: 0
-            }).format(a || 0);
+            }).format(a || 0) + ' Fc';
         }
 
         function showToast(type, msg) {
