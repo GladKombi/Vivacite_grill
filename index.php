@@ -60,6 +60,14 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Vivacite Grill a Butembo : restaurant fast food premium, burgers, grillades, frites, menus savoureux et livraison rapide en ville. Commandez en ligne facilement.">
+    <meta name="keywords" content="Vivacite Grill, Vivacite Grill Butembo, restaurant Butembo, fast food Butembo, livraison nourriture Butembo, commande en ligne Butembo, burger Butembo, grillades Butembo, frites Butembo, restaurant RD Congo, restaurant Nord-Kivu, repas livraison Butembo, cuisine rapide Butembo, menu Vivacite Grill">
+    <meta name="author" content="Vivacite Grill">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="Vivacite Grill | Fast Food Premium - Butembo">
+    <meta property="og:description" content="Commandez vos burgers, grillades, frites et plats preferes chez Vivacite Grill a Butembo. Livraison disponible.">
+    <meta property="og:type" content="restaurant">
+    <meta property="og:locale" content="fr_CD">
     <title>Vivacité Grill | Fast Food Premium - Butembo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1057,10 +1065,10 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         .cart-overlay {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
-            height: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
             background: rgba(0, 0, 0, 0.7);
             z-index: 2000;
             backdrop-filter: blur(4px);
@@ -1078,10 +1086,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             border-radius: var(--radius-lg);
             width: 100%;
             max-width: 600px;
-            max-height: 85vh;
-            overflow-y: auto;
+            max-height: min(85vh, 760px);
+            max-height: min(85dvh, 760px);
+            overflow: hidden;
             box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
             animation: cartSlideIn 0.3s ease;
+            display: flex;
+            flex-direction: column;
         }
 
         @keyframes cartSlideIn {
@@ -1107,6 +1118,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             background: var(--bg-white);
             z-index: 10;
             border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            flex-shrink: 0;
         }
 
         .cart-header h3 {
@@ -1141,6 +1153,9 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 
         .cart-body {
             padding: 20px 24px;
+            overflow-y: auto;
+            min-height: 0;
+            flex: 1 1 auto;
         }
 
         .cart-empty {
@@ -1166,11 +1181,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 
         .cart-item-info {
             flex: 1;
+            min-width: 0;
         }
 
         .cart-item-name {
             font-weight: 600;
             font-size: 0.95rem;
+            overflow-wrap: anywhere;
         }
 
         .cart-item-price {
@@ -1230,6 +1247,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             bottom: 0;
             background: var(--bg-white);
             border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            flex-shrink: 0;
         }
 
         .cart-type-selector {
@@ -1301,6 +1319,13 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             transition: var(--transition);
             background: var(--bg-white);
             color: var(--text-dark);
+            min-width: 0;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 72px;
+            max-height: 140px;
         }
 
         .form-group input:focus,
@@ -1458,6 +1483,12 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
         }
 
         @media (max-width: 768px) {
+            .cart-overlay.active {
+                align-items: stretch;
+                justify-content: stretch;
+                padding: 0;
+            }
+
             .nav-links {
                 display: none;
                 position: absolute;
@@ -1555,7 +1586,10 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
 
             .cart-modal {
                 max-width: 100%;
-                max-height: 100vh;
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                max-height: none;
                 border-radius: 0;
             }
 
@@ -1564,9 +1598,28 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                 border-radius: 0;
             }
 
+            .cart-header {
+                padding: 14px 16px;
+            }
+
+            .cart-header h3 {
+                font-size: 1.15rem;
+            }
+
+            .cart-body {
+                padding: 12px 16px;
+            }
+
+            .cart-footer {
+                max-height: 60vh;
+                max-height: 60dvh;
+                overflow-y: auto;
+                padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+            }
+
             .cart-type-btn {
-                font-size: 0.7rem;
-                padding: 8px 4px;
+                font-size: 0.78rem;
+                padding: 9px 8px;
             }
         }
 
@@ -1611,6 +1664,60 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                 flex-direction: column;
                 gap: 0.8rem;
                 align-items: flex-start;
+            }
+
+            .cart-item {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 8px 10px;
+                align-items: center;
+                padding: 12px 0;
+            }
+
+            .cart-item-info {
+                grid-column: 1 / 2;
+            }
+
+            .cart-item-qty {
+                grid-column: 1 / 2;
+                justify-content: flex-start;
+            }
+
+            .cart-item-total {
+                grid-column: 2 / 3;
+                grid-row: 1 / 2;
+                min-width: 72px;
+                font-size: 0.92rem;
+            }
+
+            .cart-item-remove {
+                grid-column: 2 / 3;
+                grid-row: 2 / 3;
+                justify-self: end;
+                width: 32px;
+                height: 32px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .cart-total {
+                font-size: 1rem;
+                margin-bottom: 10px;
+            }
+
+            .cart-total strong {
+                font-size: 1.25rem;
+            }
+
+            .form-group {
+                margin-bottom: 10px;
+            }
+
+            .form-group input,
+            .form-group textarea {
+                font-size: 16px;
+                padding: 9px 10px;
             }
         }
     </style>
@@ -1815,7 +1922,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
             </div>
             <div class="cart-footer" id="cartFooter" style="display:none;">
                 <div class="cart-type-selector">
-                    <!-- <button class="cart-type-btn active" data-type="sur_place" onclick="setTypeCommande('sur_place')"><i class="fas fa-utensils"></i> Sur place</button>
+                    <!-- <button class="cart-type-btn" data-type="sur_place" onclick="setTypeCommande('sur_place')"><i class="fas fa-utensils"></i> Sur place</button>
                     <button class="cart-type-btn" data-type="a_emporter" onclick="setTypeCommande('a_emporter')"><i class="fas fa-shopping-bag"></i> À emporter</button> -->
                     <button class="cart-type-btn active" data-type="livraison" onclick="setTypeCommande('livraison')"><i class="fas fa-motorcycle"></i> Livraison</button>
                 </div>
@@ -1823,7 +1930,7 @@ $error = isset($_GET['error']) ? $_GET['error'] : '';
                     <div class="form-group"><label>Adresse de livraison *</label><textarea id="adresseLivraison" rows="2" placeholder="Votre adresse complète..."></textarea></div>
                 </div>
                 <div class="form-group"><label>Votre nom *</label><input type="text" id="clientNom" placeholder="Votre nom complet" required></div>
-                <div class="form-group"><label>Téléphone *</label><input type="tel" id="clientTel" placeholder="Pour vous contacter" required></div>
+                <div class="form-group"><label>Téléphone WhatsApp *</label><input type="tel" id="clientTel" placeholder="Pour vous contacter" required></div>
                 <div class="cart-total"><span>Total</span><strong id="cartTotal">0 Fc</strong></div>
                 <button class="btn-full btn-order" id="btnValider" onclick="validerCommande()" disabled><i class="fas fa-check-circle"></i> Commander maintenant</button>
             </div>

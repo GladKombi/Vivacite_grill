@@ -341,3 +341,15 @@ INSERT INTO tables (salle_id, numero, capacite) VALUES
 (2, 'T7', 2), (2, 'T8', 2), (2, 'T9', 4), 
 (2, 'T10', 4), (2, 'T11', 2), (2, 'T12', 2),
 (3, 'P1', 4), (3, 'P2', 4), (3, 'P3', 6);
+
+
+-- Modifier la colonne statut de la table livraisons
+ALTER TABLE livraisons 
+MODIFY COLUMN statut ENUM('en_attente', 'confirmee', 'assignee', 'livree', 'annulee') 
+DEFAULT 'en_attente' NOT NULL;
+
+
+-- Modifier la colonne statut de la table livraisons
+ALTER TABLE livraisons 
+MODIFY COLUMN statut ENUM('en_attente', 'confirmee', 'assignee', 'livree', 'annulee') 
+DEFAULT 'en_attente' NOT NULL;
